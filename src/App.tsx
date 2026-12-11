@@ -176,7 +176,6 @@ function Admin({standalone=false}:{standalone?:boolean}) {
   let folderId=''
   try{const parsed=new URL(driveFolderUrl);folderId=parsed.pathname.split('/folders/')[1]?.split('/')[0]||parsed.searchParams.get('id')||''}catch{}
   if(!folderId){setDriveMessage('Linku i folderit nuk duket i saktë.');return}
-  if(!match){setDriveMessage('Linku i folderit nuk duket i saktë.');return}
   setDriveBusy(true);setDriveMessage('Po lidhemi me Google Drive...');setDriveProgress({done:0,total:0})
   try{
    await new Promise<void>((resolve,reject)=>{
