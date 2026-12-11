@@ -160,3 +160,15 @@
 .cover-editor-actions button:last-child{background:var(--accent);border-color:var(--accent);color:#10160b;font-weight:700}
 .cover-editor-actions button:disabled{opacity:.55;cursor:wait}
 @media(max-width:650px){.cover-editor{grid-template-columns:1fr}.cover-editor>.lesson-cover,.cover-controls{grid-column:1;grid-row:auto}.cover-editor>.lesson-cover{width:170px;height:215px}.cover-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.material-item-cover{align-items:flex-start;flex-wrap:wrap}.material-item-cover .lesson-cover{width:108px;min-width:108px;height:140px}.material-item-cover .material-info{flex:1;min-width:130px}.material-item-cover .download-material{margin-left:124px;margin-top:-4px}}
+
+/* Private installable Admin app */
+.admin-app-page{max-width:980px;margin:0 auto;min-height:100vh;padding-top:22px}
+.admin-app-topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 0 22px;margin-bottom:28px;border-bottom:1px solid #29323b}
+.admin-app-topbar>span{font:9px var(--mono);letter-spacing:1.2px;color:var(--accent)}
+.drive-import{margin-top:22px}
+.drive-folder-field{display:grid;gap:9px;color:#b8c2cc;font-size:12px;margin:20px 0}
+.drive-folder-field input{width:100%;min-width:0;background:#0c1118;border:1px solid #343e49;border-radius:7px;padding:14px;color:#f3f6fa;outline:none}
+.drive-folder-field input:focus{border-color:var(--accent)}
+.drive-help{color:#8d99a5;font-size:11px;line-height:1.7;margin-top:15px}
+.admin-app-page .admin-app-topbar+.section-kicker{margin-top:8px}
+@media(max-width:650px){.admin-app-page{padding:16px 16px 60px}.admin-app-topbar{align-items:flex-start;gap:12px}.admin-app-topbar>span{text-align:right;max-width:120px;line-height:1.6}.admin-app-page h1{font-size:38px}.admin-app-page .admin-fields{grid-template-columns:1fr}.admin-app-page .admin-wide{grid-column:auto}.admin-app-page .admin-document-row{align-items:flex-start;flex-wrap:wrap}.admin-app-page .admin-document-actions{width:100%;justify-content:flex-start}.admin-app-page .admin-upload-actions{align-items:stretch;flex-direction:column}}
