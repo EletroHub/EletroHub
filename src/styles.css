@@ -91,3 +91,23 @@
 .admin-message{max-width:680px;margin:18px 0 40px;line-height:1.7}
 .login button:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.admin-upload{padding:18px}.admin-fields{grid-template-columns:1fr}.admin-wide{grid-column:auto}.admin-upload-head h2{font-size:22px}.admin-welcome{align-items:flex-start;flex-direction:column}.admin-upload-actions{align-items:flex-start;flex-direction:column}}
+
+
+.admin-documents{margin:26px 0 30px;padding:24px;border:1px solid #303a43;border-radius:10px;background:linear-gradient(145deg,#121922,#10141a)}
+.admin-documents-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:18px}
+.admin-documents-head h2{font:600 24px var(--display);letter-spacing:-.7px;margin:8px 0}
+.admin-documents-head p{color:#929ca8;font-size:12px;line-height:1.6;margin:0}
+.admin-doc-count{font:9px var(--mono);letter-spacing:1px;color:var(--accent);border:1px solid #3b4b32;border-radius:5px;padding:9px 11px;white-space:nowrap}
+.admin-document-list{border-top:1px solid #2b343d}
+.admin-document-row{display:flex;align-items:center;gap:13px;padding:14px 2px;border-bottom:1px solid #29323b}
+.admin-document-info{flex:1;min-width:0}
+.admin-document-info b{display:block;color:#e7edf2;font-size:12px;overflow-wrap:anywhere}
+.admin-document-info span{display:block;color:#a5bd82;font:8px var(--mono);letter-spacing:.5px;margin-top:5px}
+.admin-document-info small{display:block;color:#84909b;font-size:10px;margin-top:4px;overflow-wrap:anywhere}
+.admin-document-actions{display:flex;align-items:center;gap:8px;flex:none}
+.admin-document-actions a,.delete-document{border:1px solid #3b4853;border-radius:5px;padding:8px 10px;background:#151e27;color:#cbd4dc;font-size:10px;cursor:pointer}
+.admin-document-actions a:hover{border-color:var(--accent);color:var(--accent)}
+.delete-document{border-color:#74404b;background:#28191e;color:#ffb9c1}
+.delete-document:hover{background:#3a1e25;border-color:#b95d6c}
+.delete-document:disabled{opacity:.5;cursor:wait}
+@media(max-width:600px){.admin-documents{padding:17px}.admin-documents-head{align-items:flex-start}.admin-document-row{align-items:flex-start;flex-wrap:wrap}.admin-document-info{min-width:calc(100% - 55px)}.admin-document-actions{margin-left:51px}}
