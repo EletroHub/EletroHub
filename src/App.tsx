@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams } from 'react-router-dom'
-import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit } from 'lucide-react'
+import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
@@ -38,6 +38,55 @@ function Card({p,index}:{p:Project;index:number}) {
     </div>
   </article>
 }
+
+type StudySubject = { id: string; name: string; semester: number; sort_order: number }
+type StudyMaterial = { id: string; subject_id: string; title: string; material_type: 'lecture'|'seminar'|'exam'; description: string|null; file_url: string|null; academic_year: string|null }
+
+function StudyLibrary() {
+  const [tab,setTab]=useState<'lessons'|'exams'>('lessons')
+  const [subjects,setSubjects]=useState<StudySubject[]>([])
+  const [materials,setMaterials]=useState<StudyMaterial[]>([])
+  const [selected,setSelected]=useState<string|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [semester,setSemester]=useState(1)
+  const [error,setError]=useState('')
+  useEffect(()=>{
+    if(!supabase){setLoading(false);return}
+    Promise.all([
+      supabase.from('study_subjects').select('id,name,semester,sort_order').eq('is_active',true).order('sort_order'),
+      supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year').eq('is_published',true).order('sort_order')
+    ]).then(([s,m])=>{
+      if(s.error) throw s.error
+      if(m.error) throw m.error
+      setSubjects((s.data||[]) as StudySubject[])
+      setMaterials((m.data||[]) as StudyMaterial[])
+    }).catch(e=>setError(e.message||'Nuk u ngarkuan materialet.')).finally(()=>setLoading(false))
+  },[])
+  const visibleSubjects=subjects.filter(s=>s.semester===semester)
+  const shownMaterials=materials.filter(m=>m.subject_id===selected && (tab==='exams'?m.material_type==='exam':m.material_type!=='exam'))
+  return <section className="study-library" id="study-library">
+    <div className="study-heading"><div><div className="section-kicker">02 — STUDENT RESOURCE CENTER</div><h2>Materialet e <em>studimit.</em></h2><p>Leksione, seminare dhe teza të organizuara sipas lëndëve të Inxhinierisë Elektronike.</p></div><div className="study-mark"><BookOpen size={25}/><span>YEAR 01<br/>ELECTRONICS</span></div></div>
+    <div className="study-tabs">
+      <button className={tab==='lessons'?'active':''} onClick={()=>{setTab('lessons');setSelected(null)}}><BookOpen size={17}/> Leksione &amp; Seminare</button>
+      <button className={tab==='exams'?'active':''} onClick={()=>{setTab('exams');setSelected(null)}}><GraduationCap size={18}/> Teza provimesh</button>
+    </div>
+    <div className="semester-switch"><span>SEMESTRI</span><button className={semester===1?'active':''} onClick={()=>{setSemester(1);setSelected(null)}}>01</button><button className={semester===2?'active':''} onClick={()=>{setSemester(2);setSelected(null)}}>02</button></div>
+    {error&&<p className="notice error">{error}</p>}
+    {loading?<div className="study-empty">Duke ngarkuar materialet...</div>:<div className="study-layout">
+      <div className="subject-list"><div className="study-list-label">ZGJIDH LËNDËN <span>{visibleSubjects.length.toString().padStart(2,'0')}</span></div>
+        {visibleSubjects.length?visibleSubjects.map((s,i)=><button key={s.id} className={selected===s.id?'selected':''} onClick={()=>setSelected(selected===s.id?null:s.id)}><span className="subject-number">{String(i+1).padStart(2,'0')}</span><span>{s.name}</span><ArrowUpRight size={16}/></button>):<p className="study-empty small">Lëndët e këtij semestri do të shtohen së shpejti.</p>}
+      </div>
+      <div className="material-panel">
+        {!selected?<div className="material-placeholder"><Layers3 size={30}/><h3>Zgjidh një lëndë</h3><p>Hap lëndën për të parë {tab==='exams'?'teza provimesh':'leksionet dhe seminaret'} e disponueshme.</p></div>:
+          <><div className="material-panel-head"><div><span className="section-kicker">{tab==='exams'?'EXAM ARCHIVE':'COURSE MATERIALS'}</span><h3>{subjects.find(s=>s.id===selected)?.name}</h3></div><span className="material-total">{shownMaterials.length.toString().padStart(2,'0')} MATERIALE</span></div>
+          {shownMaterials.length?<div className="material-list">{shownMaterials.map(m=><article className="material-item" key={m.id}><span className="material-icon">{m.material_type==='lecture'?<BookOpen size={18}/>:m.material_type==='seminar'?<Code2 size={18}/>:<GraduationCap size={18}/>}</span><div className="material-info"><b>{m.title}</b><span>{m.material_type==='lecture'?'LEKSION':m.material_type==='seminar'?'SEMINAR':'TEZË'}{m.academic_year?' · '+m.academic_year:''}</span>{m.description&&<p>{m.description}</p>}</div>{m.file_url?<a className="download-material" href={m.file_url} target="_blank" rel="noreferrer">Hap <ArrowUpRight size={15}/></a>:<span className="coming-soon">SË SHPEJTI</span>}</article>)}</div>:<div className="study-empty small">Ende nuk ka materiale të publikuara në këtë kategori. Do t'i shtojmë sapo të ngarkohen dokumentet.</div>}
+          </>}
+      </div>
+    </div>}
+  </section>
+}
+
+
 function Home() {
   const [items,setItems]=useState<Project[]>([]),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[cat,setCat]=useState('Të gjitha'),[error,setError]=useState('')
   useEffect(()=>{getApprovedProjects().then(setItems).catch(e=>setError(e.message||'Gabim gjatë leximit nga Supabase.')).finally(()=>setLoading(false))},[])
@@ -66,6 +115,7 @@ function Home() {
       <div className="hero-bottom"><span>01 / DISCOVER</span><span>02 / EXPLORE</span><span>03 / CREATE</span><span className="scroll-cue">SCROLL TO EXPLORE ↓</span></div>
     </section>
     <div className="ticker"><div>DISCOVER <i>✳</i> BUILD <i>✳</i> CREATE <i>✳</i> REPEAT <i>✳</i> DISCOVER <i>✳</i> BUILD <i>✳</i> CREATE <i>✳</i> REPEAT <i>✳</i></div></div>
+    <StudyLibrary/>
     <main id="categories" className="catalog"><div className="section-intro"><div><div className="section-kicker">01 — THE COLLECTION</div><h2>Gjej pikën <em>e nisjes.</em></h2><p>Një koleksion që rritet vazhdimisht me projekte dhe ide të reja.</p></div><div className="collection-count"><b>{String(items.length).padStart(2,'0')}</b><span>PROJEKTE<br/>NË ARKIV</span></div></div>
       <div className="catalog-toolbar"><div className="filters">{categories.map(c=><button className={cat===c?'active':''} key={c} onClick={()=>setCat(c)}>{c}</button>)}</div><span className="result-count">{filtered.length} REZULTATE <i/></span></div>
       {!isSupabaseConfigured&&<p className="notice">Konfigurimi i Supabase mungon. Shto çelësat në variablat e mjedisit.</p>}{error&&<p className="notice error">{error}</p>}
