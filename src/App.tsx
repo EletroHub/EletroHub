@@ -47,7 +47,7 @@ function Home() {
       <div className="hero-grid"/>
       <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot"/> ARKIVA E PROJEKTEVE DIGJITALE <span className="eyebrow-line"/></div>
         <h1>Ide që bëhen<br/><em>realitet digjital.</em></h1>
-        <p className="hero-description">Zbulo website, template dhe projekte web të përzgjedhura. Gjej frymëzim, eksploro teknologjitë dhe nis projektin tënd të radhës.</p>
+        <p className="hero-description">WEBVAULT është një hapësirë ku studentët mund të gjejnë leksione, materiale seminaresh dhe teza provimesh të viteve të ndryshme. Aktualisht përfshin lëndët e vitit të parë të Inxhinierisë Elektronike: Fizikë 1, Algjebër dhe Gjeometri Analitike, Elemente Informatike dhe Analizë Matematike 1. Për semestrin e dytë, koleksioni do të zgjerohet edhe me materiale për lëndët e tjera.</p>
         <label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekte, teknologji, ide..."/><kbd>↵</kbd></label>
         <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><span><Globe2 size={15}/> Burime nga komuniteti open-source</span></div>
       </div>
