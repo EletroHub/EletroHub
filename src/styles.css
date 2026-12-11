@@ -178,3 +178,5 @@
 @media(max-width:700px){.student-hub{margin:25px 15px;padding:20px;display:block}.student-hub-actions{margin-top:17px}.admin-inbox{padding:14px}.admin-inbox-layout{grid-template-columns:1fr}.admin-inbox-layout aside{display:flex;max-height:140px;overflow:auto;border-right:0;border-bottom:1px solid #303b45}.admin-inbox-layout aside button{min-width:160px}.admin-thread-messages{height:300px}.chat-fab{right:14px;bottom:14px}.chat-window{right:14px;bottom:74px}}
 
 .admin-inbox-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.admin-inbox-tools button{border:1px solid #46563c;background:#1b2818;color:var(--accent);border-radius:5px;padding:9px 11px;font-size:10px;cursor:pointer}
+
+.student-email-pref{display:inline-flex;align-items:center;gap:6px;color:#aeb9c5;font-size:10px}.student-email-pref input{accent-color:var(--accent)}
