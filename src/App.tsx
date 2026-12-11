@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams } from 'react-router-dom'
 import { ArrowUpRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
@@ -30,7 +31,7 @@ function Detail() {
 function Admin() {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState('')
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));return()=>subscription.unsubscribe()},[])
- async function login(e:React.FormEvent){e.preventDefault();if(!supabase)return;const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)setMessage(error.message);else if(data.user?.app_metadata?.role!=='admin'){await supabase.auth.signOut();setMessage('Kjo llogari nuk ka rolin admin.')}else setMessage('Hyrja u krye me sukses.')}
+ async function login(e:FormEvent){e.preventDefault();if(!supabase)return;const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)setMessage(error.message);else if(data.user?.app_metadata?.role!=='admin'){await supabase.auth.signOut();setMessage('Kjo llogari nuk ka rolin admin.')}else setMessage('Hyrja u krye me sukses.')}
  async function logout(){await supabase?.auth.signOut();setUser(null)}
  const admin=user?.app_metadata?.role==='admin'
  return <main className="detail"><small>PANELI I ADMINISTRIMIT</small><h1>Administrimi</h1>{admin?<section className="admin-box"><p>Je identifikuar si administrator.</p><p>Sinkronizimi automatik nuk është aktivizuar ende. Butoni do të aktivizohet pasi të vendoset funksioni server-side.</p><button disabled><RefreshCw/> PËRDITËSO TANI</button><button onClick={logout}><LogOut/> Dil</button></section>:<form className="login" onSubmit={login}><h2>Hyr si administrator</h2><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Fjalëkalimi<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required/></label><button type="submit">Hyr <ArrowUpRight/></button>{message&&<p>{message}</p>}</form>}</main>
