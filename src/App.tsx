@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent, CSSProperties } from 'react'
+import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams } from 'react-router-dom'
 import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
@@ -26,7 +26,7 @@ function Footer() {
   </footer>
 }
 function Card({p,index}:{p:Project;index:number}) {
-  return <article className="card" style={{'--card-index':index} as CSSProperties}>
+  return <article className="card" style={{animationDelay: `${index*70}ms`}}>
     <Link to={'/project/'+(p.slug||p.id)} className="preview">
       {p.preview_image_url?<img src={p.preview_image_url} alt={p.title}/>:<div className="preview-art"><span className="preview-orbit"/><span className="preview-code"><Code2 size={30}/></span><small>WEBVAULT / PROJECT</small></div>}
       <span className="preview-open"><ArrowUpRight size={17}/></span>
