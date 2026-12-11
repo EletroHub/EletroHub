@@ -200,7 +200,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
      const response=await fetch('https://www.googleapis.com/drive/v3/files?'+params.toString(),{headers})
      if(!response.ok)throw new Error('Google Drive nuk lejoi leximin e folderit ('+response.status+'). Kontrollo lejet e linkut dhe autorizimin e Google.')
      const data=await response.json()
-     for(const item of data.files||[]){if(item.mimeType==='application/vnd.google-apps.folder')folders.push(item.id);else if(item.mimeType==='application/pdf'||String(item.mimeType||'').startsWith('image/'))all.push(item)}
+     for(const item of data.files||[]){if(item.mimeType==='application/vnd.google-apps.folder')folders.push(item.id);else if(item.mimeType==='application/pdf'||['image/jpeg','image/png','image/webp'].includes(item.mimeType))all.push(item)}
      pageToken=data.nextPageToken||''
     }while(pageToken)
     if(all.length>1000)throw new Error('Folderi ka më shumë se 1000 materiale. Ndaje në foldera më të vegjël dhe importoji veçmas.')
