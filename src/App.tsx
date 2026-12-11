@@ -173,7 +173,9 @@ function Admin({standalone=false}:{standalone?:boolean}) {
   if(!supabase||!subjectId)return
   const clientId=(import.meta as any).env.VITE_GOOGLE_CLIENT_ID as string|undefined
   if(!clientId){setDriveMessage('Mungon VITE_GOOGLE_CLIENT_ID. Duhet të konfigurohet OAuth Client ID në Google Cloud dhe në Netlify.');return}
-  const match=driveFolderUrl.match(/(?:folders\\/|[?&]id=)([a-zA-Z0-9_-]+)/)
+  let folderId=''
+  try{const parsed=new URL(driveFolderUrl);folderId=parsed.pathname.split('/folders/')[1]?.split('/')[0]||parsed.searchParams.get('id')||''}catch{}
+  if(!folderId){setDriveMessage('Linku i folderit nuk duket i saktë.');return}
   if(!match){setDriveMessage('Linku i folderit nuk duket i saktë.');return}
   setDriveBusy(true);setDriveMessage('Po lidhemi me Google Drive...');setDriveProgress({done:0,total:0})
   try{
@@ -189,7 +191,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
     client.requestAccessToken({prompt:'consent'})
    })
    const headers={Authorization:'Bearer '+token}
-   const all:any[]=[];const folders=[match[1]];const visited=new Set<string>()
+   const all:any[]=[];const folders=[folderId];const visited=new Set<string>()
    while(folders.length){
     const folderId=folders.shift()!;if(visited.has(folderId))continue;visited.add(folderId)
     let pageToken=''
@@ -220,7 +222,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
      const {error:storageError}=await supabase.storage.from('study-materials').upload(path,file,{contentType:mime,upsert:false})
      if(storageError)throw storageError
      const {data:{publicUrl}}=supabase.storage.from('study-materials').getPublicUrl(path)
-     const title=item.name.replace(/\\.(pdf|jpe?g|png|webp|gif)$/i,'').replace(/[_-]+/g,' ')
+     const title=item.name.includes('.')?item.name.slice(0,item.name.lastIndexOf('.')).replace(/[_-]+/g,' '):item.name.replace(/[_-]+/g,' ')
      const {error:dbError}=await supabase.from('study_materials').insert({subject_id:subjectId,title,material_type:materialType,description:description||null,file_url:publicUrl,storage_path:path,original_file_name:item.name,academic_year:academicYear||null,cover_config:{color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'},is_published:true})
      if(dbError){await supabase.storage.from('study-materials').remove([path]);throw dbError}
      ok++
