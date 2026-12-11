@@ -22,7 +22,7 @@ function Footer() {
       <div className="footer-links"><span className="footer-label">PLATFORMA</span><a href="/#categories">Koleksioni</a><Link to="/admin">Administrimi</Link></div>
       <div className="footer-links"><span className="footer-label">KONCEPTI</span><span>Projekte të kuruara</span><span>Burime të hapura</span></div>
     </div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} WEBVAULT</span><span className="ownership">Created by <b>Ledjan Bitri</b> &amp; <b>Klodjan Kopaci</b>. All rights reserved.</span><span className="footer-status"><i/> PLATFORM ONLINE</span></div>
+    <div className="footer-bottom"><span>© {new Date().getFullYear()} WEBVAULT</span><span className="ownership">Created by <b>Ledjan Bitri</b> &amp; <b>Klodjan Kopaçi</b>. All rights reserved.</span><span className="footer-status"><i/> PLATFORM ONLINE</span></div>
   </footer>
 }
 function Card({p,index}:{p:Project;index:number}) {
