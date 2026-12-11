@@ -1,0 +1,68 @@
+name: Build WEBVAULT Admin APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-admin-apk.yml"
+      - "package.json"
+      - "src/**"
+      - "index.html"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install web dependencies and Capacitor
+        run: |
+          npm install
+          npm install @capacitor/core@^7 @capacitor/android@^7
+          npm install --save-dev @capacitor/cli@^7
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Configure standalone Android app
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.webvault.admin",
+            "appName": "WEBVAULT Admin",
+            "webDir": "dist",
+            "server": {
+              "url": "https://webvalutforstudents.netlify.app/admin-app",
+              "cleartext": false,
+              "allowNavigation": ["webvalutforstudents.netlify.app"]
+            }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WEBVAULT-Admin-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
