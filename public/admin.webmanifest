@@ -1,0 +1,20 @@
+{
+  "id": "/admin-app",
+  "name": "WEBVAULT Admin",
+  "short_name": "WV Admin",
+  "description": "Paneli privat i administrimit të WEBVAULT",
+  "start_url": "/admin-app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080a0e",
+  "theme_color": "#080a0e",
+  "icons": [
+    {
+      "src": "/admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
