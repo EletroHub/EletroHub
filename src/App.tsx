@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Routes, Route, Link, NavLink, useParams } from 'react-router-dom'
+import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-router-dom'
 import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { getApprovedProjects } from './lib/projects'
@@ -142,7 +142,7 @@ function Detail() {
  if(!p)return <main className="empty"><h2>Projekti nuk u gjet.</h2><Link to="/">Kthehu te katalogu</Link></main>
  return <><main className="detail"><Link to="/" className="back-link">← Kthehu te koleksioni</Link><div className="section-kicker">PROJECT DETAILS / WEBVAULT</div><h1>{p.title}</h1><p>{p.description}</p><div className="tags">{(p.technologies||[]).map(t=><span key={t}>{t}</span>)}</div><div className="actions">{p.source_url&&<a href={p.source_url} target="_blank" rel="noreferrer"><Github/> Shiko burimin <ExternalLink/></a>}{p.demo_url&&<a href={p.demo_url} target="_blank" rel="noreferrer">Hap demonstrimin <ArrowUpRight/></a>}{p.docs_url&&<a href={p.docs_url} target="_blank" rel="noreferrer"><BookOpen/> Dokumentacioni</a>}</div><p className="notice">Licenca: {p.license_name||'E pakonfirmuar'}</p></main><Footer/></>
 }
-function Admin() {
+function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [files,setFiles]=useState<File[]>([]),[description,setDescription]=useState(''),[academicYear,setAcademicYear]=useState('2026–2027'),[uploadMessage,setUploadMessage]=useState(''),[uploaded,setUploaded]=useState(0)
@@ -166,11 +166,78 @@ function Admin() {
  setUploadMessage(ok+' dokument(e) u publikuan.'+(errors.length?' Probleme: '+errors.join(' | '):''));if(ok){setFiles([]);setDescription('');const input=document.getElementById('study-pdf-files') as HTMLInputElement|null;if(input)input.value=''}
  setBusy(false)
  }
+
+ const [driveFolderUrl,setDriveFolderUrl]=useState('https://drive.google.com/drive/folders/1_n-S7s0e1uJdtamz4tbdoBAyEzTW8Cjh')
+ const [driveBusy,setDriveBusy]=useState(false),[driveMessage,setDriveMessage]=useState(''),[driveProgress,setDriveProgress]=useState({done:0,total:0})
+ async function importDriveFolder(){
+  if(!supabase||!subjectId)return
+  const clientId=(import.meta as any).env.VITE_GOOGLE_CLIENT_ID as string|undefined
+  if(!clientId){setDriveMessage('Mungon VITE_GOOGLE_CLIENT_ID. Duhet të konfigurohet OAuth Client ID në Google Cloud dhe në Netlify.');return}
+  const match=driveFolderUrl.match(/(?:folders\\/|[?&]id=)([a-zA-Z0-9_-]+)/)
+  if(!match){setDriveMessage('Linku i folderit nuk duket i saktë.');return}
+  setDriveBusy(true);setDriveMessage('Po lidhemi me Google Drive...');setDriveProgress({done:0,total:0})
+  try{
+   await new Promise<void>((resolve,reject)=>{
+    const w=window as any
+    if(w.google?.accounts?.oauth2){resolve();return}
+    const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.defer=true
+    script.onload=()=>resolve();script.onerror=()=>reject(new Error('Nuk u ngarkua shërbimi i identifikimit Google.'));document.head.appendChild(script)
+   })
+   const token=await new Promise<string>((resolve,reject)=>{
+    const w=window as any
+    const client=w.google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/drive.readonly',callback:(response:any)=>response?.access_token?resolve(response.access_token):reject(new Error(response?.error_description||response?.error||'Google nuk dha autorizim.'))})
+    client.requestAccessToken({prompt:'consent'})
+   })
+   const headers={Authorization:'Bearer '+token}
+   const all:any[]=[];const folders=[match[1]];const visited=new Set<string>()
+   while(folders.length){
+    const folderId=folders.shift()!;if(visited.has(folderId))continue;visited.add(folderId)
+    let pageToken=''
+    do{
+     const params=new URLSearchParams({q:"'"+folderId+"' in parents and trashed=false",pageSize:'1000',fields:'nextPageToken,files(id,name,mimeType,size)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'})
+     if(pageToken)params.set('pageToken',pageToken)
+     const response=await fetch('https://www.googleapis.com/drive/v3/files?'+params.toString(),{headers})
+     if(!response.ok)throw new Error('Google Drive nuk lejoi leximin e folderit ('+response.status+'). Kontrollo lejet e linkut dhe autorizimin e Google.')
+     const data=await response.json()
+     for(const item of data.files||[]){if(item.mimeType==='application/vnd.google-apps.folder')folders.push(item.id);else if(item.mimeType==='application/pdf'||String(item.mimeType||'').startsWith('image/'))all.push(item)}
+     pageToken=data.nextPageToken||''
+    }while(pageToken)
+    if(all.length>1000)throw new Error('Folderi ka më shumë se 1000 materiale. Ndaje në foldera më të vegjël dhe importoji veçmas.')
+   }
+   if(!all.length)throw new Error('Nuk u gjetën PDF ose fotografi në folder. Kontrollo nëse llogaria Google ka leje për t’i parë.')
+   setDriveProgress({done:0,total:all.length});setDriveMessage('U gjetën '+all.length+' skedarë. Po i ruajmë në WEBVAULT...')
+   let ok=0;const errors:string[]=[]
+   for(const item of all){
+    try{
+     const response=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(item.id)+'?alt=media&supportsAllDrives=true',{headers})
+     if(!response.ok)throw new Error('Nuk u shkarkua nga Drive ('+response.status+').')
+     const blob=await response.blob()
+     if(blob.size>50*1024*1024)throw new Error('Skedari kalon kufirin 50 MB.')
+     const mime=item.mimeType||blob.type||'application/octet-stream'
+     const file=new File([blob],item.name,{type:mime})
+     const safeName=item.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-')
+     const path=subjectId+'/'+materialType+'/'+crypto.randomUUID()+'-'+safeName
+     const {error:storageError}=await supabase.storage.from('study-materials').upload(path,file,{contentType:mime,upsert:false})
+     if(storageError)throw storageError
+     const {data:{publicUrl}}=supabase.storage.from('study-materials').getPublicUrl(path)
+     const title=item.name.replace(/\\.(pdf|jpe?g|png|webp|gif)$/i,'').replace(/[_-]+/g,' ')
+     const {error:dbError}=await supabase.from('study_materials').insert({subject_id:subjectId,title,material_type:materialType,description:description||null,file_url:publicUrl,storage_path:path,original_file_name:item.name,academic_year:academicYear||null,cover_config:{color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'},is_published:true})
+     if(dbError){await supabase.storage.from('study-materials').remove([path]);throw dbError}
+     ok++
+    }catch(error:any){errors.push(item.name+': '+(error?.message||'gabim i panjohur'))}
+    setDriveProgress(v=>({...v,done:v.done+1}))
+   }
+   setDriveMessage(ok+' nga '+all.length+' materiale u importuan me sukses.'+(errors.length?' Probleme: '+errors.slice(0,8).join(' | '):''))
+   if(ok){setDocumentsLoading(true);const {data}=await supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,storage_path,original_file_name,created_at,cover_config').order('created_at',{ascending:false});setDocuments((data||[]) as AdminMaterial[]);setDocumentsLoading(false)}
+  }catch(error:any){setDriveMessage(error?.message||'Importimi nga Google Drive dështoi.')}
+  setDriveBusy(false)
+ }
+
  const admin=user?.app_metadata?.role==='admin'
  useEffect(()=>{if(!admin||!supabase)return;let live=true;setDocumentsLoading(true);supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,storage_path,original_file_name,created_at,cover_config').order('created_at',{ascending:false}).then(({data,error})=>{if(!live)return;if(error)setManagementMessage('Dokumentet nuk u lexuan: '+error.message);else setDocuments((data||[]) as AdminMaterial[]);setDocumentsLoading(false)});return()=>{live=false}},[admin])
  async function saveCover(){if(!supabase||!coverDocId)return;setCoverSaving(true);setManagementMessage('');const {error}=await supabase.from('study_materials').update({cover_config:coverDraft}).eq('id',coverDocId);if(error)setManagementMessage('Kopertina nuk u ruajt: '+error.message);else{setDocuments(rows=>rows.map(row=>row.id===coverDocId?{...row,cover_config:coverDraft}:row));setManagementMessage('Kopertina u ruajt me sukses.')}setCoverSaving(false)}
  async function deleteDocument(doc:AdminMaterial){if(!supabase||deletingId)return;const label=doc.original_file_name||doc.title;if(!window.confirm('A je i sigurt që dëshiron të fshish “'+label+'”? Ky veprim nuk mund të zhbëhet.'))return;setDeletingId(doc.id);setManagementMessage('');let path=doc.storage_path;if(!path&&doc.file_url){const marker='/study-materials/';const index=doc.file_url.indexOf(marker);if(index>=0)path=decodeURIComponent(doc.file_url.slice(index+marker.length).split('?')[0])}if(path){const {error:storageError}=await supabase.storage.from('study-materials').remove([path]);if(storageError){setManagementMessage('Dokumenti nuk u fshi nga Storage: '+storageError.message);setDeletingId(null);return}}const {error:dbError}=await supabase.from('study_materials').delete().eq('id',doc.id);if(dbError){setManagementMessage('Skedari u hoq nga Storage, por rekordi nuk u fshi nga databaza: '+dbError.message);setDeletingId(null);return}setDocuments(current=>current.filter(item=>item.id!==doc.id));setManagementMessage('Dokumenti “'+label+'” u fshi me sukses.');setDeletingId(null)}
- return <><main className="detail admin-page"><div className="section-kicker">WEBVAULT / CONTROL CENTER</div><h1>Administrimi</h1>
+ return <><main className={"detail admin-page "+(standalone?"admin-app-page":"")}>{standalone&&<div className="admin-app-topbar"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB<span className="brand-light">VAULT</span><i>.</i></span></Link><span>ADMIN CONSOLE · PRIVATE</span></div>}<div className="section-kicker">WEBVAULT / CONTROL CENTER</div><h1>{standalone?"Admin Console":"Administrimi"}</h1>
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <section className="admin-documents"><div className="admin-documents-head"><div><div className="section-kicker">LIBRARY / DOCUMENT MANAGEMENT</div><h2>Dokumentet e publikuara</h2><p>Menaxho PDF-të që shfaqen te materialet e studimit.</p></div><span className="admin-doc-count">{documents.length.toString().padStart(2,'0')} FILE</span></div>
@@ -184,8 +251,13 @@ function Admin() {
  <label className="admin-wide file-picker">Zgjidh dokumentet PDF<input id="study-pdf-files" type="file" accept="application/pdf,.pdf" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/><small>{files.length?files.length+' dokument(e) të zgjedhura': 'Mund të zgjedhësh disa PDF njëherësh · maksimumi 50 MB për dokument'}</small></label></div>
  {files.length>0&&<ul className="admin-file-list">{files.map((f,i)=><li key={f.name+i}><span>{f.name}</span><small>{(f.size/1024/1024).toFixed(1)} MB</small></li>)}</ul>}
  <div className="admin-upload-actions"><button type="submit" disabled={busy||!files.length||!subjectId}>{busy?'Duke ngarkuar…':'Ngarko dhe publiko'} <ArrowUpRight size={16}/></button>{busy&&<span>{uploaded} / {files.length} përfunduar</span>}</div>
- {uploadMessage&&<p className={uploadMessage.includes('Probleme:')?'notice error':'notice'}>{uploadMessage}</p>}</form></>:<form className="login" onSubmit={login} autoComplete="off"><h2>Hyr si administrator</h2><label>Email<input type="email" name="admin-login-email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="off"/></label><label>Fjalëkalimi<input type="password" name="admin-login-password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="new-password"/></label><button type="submit" disabled={busy}>{busy?"Duke u lidhur…":"Hyr"} <ArrowUpRight/></button></form>}
+ {uploadMessage&&<p className={uploadMessage.includes('Probleme:')?'notice error':'notice'}>{uploadMessage}</p>}</form><section className="admin-upload drive-import"><div className="admin-upload-head"><div><div className="section-kicker">GOOGLE DRIVE / BULK IMPORT</div><h2>Importo një folder të tërë</h2><p>Zgjidh lëndën dhe llojin sipër, pastaj kopjo linkun e folderit. PDF-të dhe fotografitë ruhen direkt në Supabase.</p></div><BookOpen size={28}/></div><label className="drive-folder-field">Linku i folderit Google Drive<input value={driveFolderUrl} onChange={e=>setDriveFolderUrl(e.target.value)} placeholder="https://drive.google.com/drive/folders/..."/></label><div className="admin-upload-actions"><button type="button" disabled={driveBusy||!driveFolderUrl||!subjectId} onClick={importDriveFolder}>{driveBusy?'Duke importuar…':'Importo nga Google Drive'} <ArrowUpRight size={16}/></button>{driveBusy&&<span>{driveProgress.done} / {driveProgress.total||'—'} skedarë</span>}</div>{driveMessage&&<p className={driveMessage.includes('Probleme:')||driveMessage.includes('Mungon')||driveMessage.includes('Nuk')?'notice error':'notice'}>{driveMessage}</p>}<p className="drive-help">Google do të kërkojë autorizim për të lexuar skedarët që mund të hapë llogaria jote. Importimi nuk ndryshon dhe nuk fshin asgjë në folderin origjinal.</p></section></>:<form className="login" onSubmit={login} autoComplete="off"><h2>Hyr si administrator</h2><label>Email<input type="email" name="admin-login-email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="off"/></label><label>Fjalëkalimi<input type="password" name="admin-login-password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="new-password"/></label><button type="submit" disabled={busy}>{busy?"Duke u lidhur…":"Hyr"} <ArrowUpRight/></button></form>}
  {message&&<p className="notice admin-message">{message}</p>}
- </main><Footer/></>
+ </main>{!standalone&&<Footer/>}</>
 }
-export default function App(){return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/project/:id" element={<Detail/>}/><Route path="/admin" element={<Admin/>}/></Routes></>}
+export default function App(){
+ const location=useLocation()
+ const standalone=location.pathname.startsWith('/admin-app')
+ if(standalone)return <Routes><Route path="/admin-app" element={<Admin standalone/>}/><Route path="*" element={<Admin standalone/>}/></Routes>
+ return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/project/:id" element={<Detail/>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin-app" element={<Admin standalone/>}/></Routes></>
+}
