@@ -11,25 +11,25 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
-  const webhookSecret = Deno.env.get("WEB_PUSH_WEBHOOK_SECRET");
-  const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
-  const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-  if (!webhookSecret || !vapidPublicKey || !vapidPrivateKey || !supabaseUrl || !serviceRoleKey) {
-    return Response.json({ error: "Push service is not configured." }, { status: 503, headers: corsHeaders });
-  }
-  if (req.headers.get("x-webhook-secret") !== webhookSecret) {
-    return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+  if (!supabaseUrl || !serviceRoleKey) {
+    return Response.json({ error: "Supabase service configuration is missing." }, { status: 503, headers: corsHeaders });
   }
 
   try {
-    const event = await req.json();
-    const target = event.event_type === "student_registration" ? "admin-registrations" : "admin-messages";
     const client = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const { data: runtime, error: runtimeError } = await client.rpc("get_push_runtime_secrets");
+    if (runtimeError || !runtime) throw runtimeError || new Error("Push secrets are unavailable.");
+    if (req.headers.get("x-webhook-secret") !== runtime.webhook_secret) {
+      return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
+    }
+    const vapidPublicKey = runtime.vapid_public_key;
+    const vapidPrivateKey = runtime.vapid_private_key;
+    const event = await req.json();
+    const target = event.event_type === "student_registration" ? "admin-registrations" : "admin-messages";
     const { data: rows, error } = await client
       .from("admin_push_subscriptions")
       .select("id,subscription");
