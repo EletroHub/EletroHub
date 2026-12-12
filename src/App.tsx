@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, Bo
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
-import { StudentFeatures, AdminInbox, RegistrationRequests, AdminDashboard, StudentDirectory, ProjectManagement } from './StudentFeatures'
+import { StudentFeatures, AdminInbox, RegistrationRequests, AdminDashboard, StudentDirectory, CreateStudentAccount, ProjectManagement } from './StudentFeatures'
 
 const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landing page', 'Blog', 'SaaS']
 
@@ -145,7 +145,7 @@ function Detail() {
 }
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const [adminTab,setAdminTab]=useState<'overview'|'registrations'|'students'|'projects'|'messages'|'documents'|'upload'>('overview')
+ const [adminTab,setAdminTab]=useState<'overview'|'registrations'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [files,setFiles]=useState<File[]>([]),[description,setDescription]=useState(''),[academicYear,setAcademicYear]=useState('2026–2027'),[uploadMessage,setUploadMessage]=useState(''),[uploaded,setUploaded]=useState(0)
  const [documents,setDocuments]=useState<AdminMaterial[]>([]),[documentsLoading,setDocumentsLoading]=useState(false),[deletingId,setDeletingId]=useState<string|null>(null),[managementMessage,setManagementMessage]=useState(''),[coverDocId,setCoverDocId]=useState<string|null>(null),[coverDraft,setCoverDraft]=useState<CoverConfig>({color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'}),[coverSaving,setCoverSaving]=useState(false)
@@ -266,11 +266,11 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
-  {([['overview','Përmbledhje'],['registrations','Kërkesat'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
+  {([['overview','Përmbledhje'],['registrations','Kërkesat'],['students','Studentët'],['create','Krijo student'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
  {adminTab==='overview'&&<AdminDashboard/>}
  {adminTab==='registrations'&&<RegistrationRequests/>}
- {adminTab==='students'&&<StudentDirectory/>}
+ {adminTab==='students'&&<StudentDirectory/>}\n {adminTab==='create'&&<CreateStudentAccount/>}
  {adminTab==='projects'&&<ProjectManagement/>}
  {adminTab==='messages'&&<AdminInbox/>}
  {adminTab==='documents'&&<section id="admin-documents" className="admin-documents"><div className="admin-documents-head"><div><div className="section-kicker">LIBRARY / DOCUMENT MANAGEMENT</div><h2>Dokumentet e publikuara</h2><p>Menaxho PDF-të që shfaqen te materialet e studimit.</p></div><span className="admin-doc-count">{documents.length.toString().padStart(2,'0')} FILE</span></div>
