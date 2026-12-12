@@ -24,7 +24,7 @@ begin
   end if;
 
   perform net.http_post(
-    url := 'https://zkilgsdhlrwpwopqnede.supabase.co/functions/v1/send-admin-push',
+    url := 'https://dipghrvabjpptxcbktqm.supabase.co/functions/v1/send-admin-push',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'x-webhook-secret', v_secret
