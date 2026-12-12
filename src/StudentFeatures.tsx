@@ -5,6 +5,7 @@ import { studentSupabase } from './lib/studentSupabase'
 import { supabase } from './lib/supabase'
 
 const WEB_PUSH_PUBLIC_KEY = 'BG6qZCGVfkO6NqgnO1bdldGZWDNlT6NofsyOBVUVxbvpQJV2WD0VTcSbKY1xZugigPTgH90YxFrTqFVIZg1gf94'
+const STUDENT_AUTH_REDIRECT = 'https://vectorbaseforstudents.netlify.app/'
 function decodePushKey(value:string):Uint8Array {
  const padding='='.repeat((4-value.length%4)%4)
  const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/')
@@ -146,7 +147,7 @@ export function StudentFeatures() {
      email:cleanEmail,
      password,
      options:{
-      emailRedirectTo:window.location.origin+'/',
+      emailRedirectTo:STUDENT_AUTH_REDIRECT,
       data:{full_name:cleanEmail.split('@')[0]}
      }
     });
@@ -157,7 +158,7 @@ export function StudentFeatures() {
      throw signup.error;
     }
     if(!signup.data.session){
-     setAuthNotice('Llogaria u krijua. Kontrollo emailin dhe kliko lidhjen e konfirmimit. Pas konfirmimit, kthehu këtu dhe hyr me të njëjtin email dhe fjalëkalim.');
+     setAuthNotice('Supabase nuk ktheu sesion aktiv pas regjistrimit. Kontrollo që Confirm email të jetë OFF te projekti dipghrvabjpptxcbktqm dhe provo sërish. Nuk duhet të kërkohet klikim në Gmail.');
      return;
     }
     authenticatedUser=signup.data.user;
