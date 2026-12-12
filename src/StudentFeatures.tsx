@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import type { Session, User } from '@supabase/supabase-js'
 import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square, Trash2, Headphones, BookOpen, Bell, GraduationCap, Layers3 } from 'lucide-react'
 import { studentSupabase } from './lib/studentSupabase'
 import { supabase } from './lib/supabase'
@@ -101,29 +102,30 @@ export function StudentFeatures() {
   e.preventDefault();const client=studentSupabase;if(!client)return;
   const cleanEmail=email.trim().toLowerCase();setAuthBusy(true);setAuthNotice('');
   try{
-   let authResult=await client.auth.signInWithPassword({email:cleanEmail,password});
-   if(authResult.error){
+   const signIn=await client.auth.signInWithPassword({email:cleanEmail,password});
+   let authData:{user:User|null; session:Session|null}=signIn.data;
+   if(signIn.error){
     const signup=await client.auth.signUp({email:cleanEmail,password});
     if(signup.error){
      if(/already registered|user already exists/i.test(signup.error.message))throw new Error('Email ose fjalëkalim i pasaktë. Kontrollo të dhënat dhe provo përsëri.');
      throw signup.error;
     }
     if(!signup.data.session)throw new Error('Llogaria u krijua, por Supabase ende kërkon konfirmim emaili. Çaktivizo Confirm email te Authentication → Sign In / Providers → Email që studenti të hyjë menjëherë.');
-    authResult={data:signup.data,error:null};
+    authData=signup.data;
    }
-   if(!authResult.data.user||!authResult.data.session)throw new Error('Nuk u krijua sesioni. Provo përsëri.');
+   if(!authData.user||!authData.session)throw new Error('Nuk u krijua sesioni. Provo përsëri.');
    const {error:profileError}=await client.rpc('ensure_student_profile');
    if(profileError)throw profileError;
-   const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authResult.data.user.id).single();
+   const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authData.user.id).single();
    if(loadError)throw loadError;
-   setStudent(authResult.data.user);setProfile(profileData as Profile);setAuthNotice('Llogaria është aktive. Të dhënat ruhen dhe do të mbetesh i identifikuar derisa të dalësh vetë.');
+   setStudent(authData.user);setProfile(profileData as Profile);setAuthNotice('Llogaria është aktive. Të dhënat ruhen dhe do të mbetesh i identifikuar derisa të dalësh vetë.');
    setAuthOpen(false);
   }catch(e:any){setAuthNotice(e.message||'Nuk u krye hyrja. Provo përsëri.')}
   finally{setAuthBusy(false)}
  }
  async function toggleEmailNotifications(){if(!studentSupabase||!student||!profile)return;const next=profile.email_notifications===false;const {error}=await studentSupabase.from('student_profiles').update({email_notifications:next}).eq('user_id',student.id);if(error){setAuthNotice(error.message);return}setProfile({...profile,email_notifications:next})}
  async function signOut(){await studentSupabase?.auth.signOut();setStudent(null);setProfile(null);setAuthOpen(false);setAuthNotice('')}
- async function openChat(){setChatError('');if(!studentSupabase)return;const {data:{session},error:sessionError}=await studentSupabase.auth.getSession();if(sessionError){setChatError(sessionError.message);return}const activeUser=session?.user||null;if(!activeUser||activeUser.is_anonymous){setAuthMode('login');setAuthOpen(true);setAuthNotice('Hyr në llogarinë tënde studentore për t’i shkruar administratorit.');setChatOpen(false);return}setChatOpen(true);setMessages([]);setConversation(null);setChatBusy(true);try{const {data:profileData,error:profileError}=await studentSupabase.from('student_profiles').select('*').eq('user_id',activeUser.id).maybeSingle();if(profileError)throw profileError;if(!profileData)throw new Error('Profili yt nuk u gjet. Dil dhe hyr përsëri.');setStudent(activeUser);setProfile(profileData as Profile);const q=await studentSupabase.from('chat_conversations').select('id').eq('user_id',activeUser.id).eq('is_guest',false).eq('status','open').order('created_at',{ascending:false}).limit(1).maybeSingle();if(q.error)throw q.error;let id=q.data?.id;if(!id){const {data,error}=await studentSupabase.from('chat_conversations').insert({user_id:activeUser.id,full_name:profileData.full_name,branch:profileData.branch,study_year:profileData.study_year,is_guest:false,visitor_token:null}).select('id').single();if(error)throw error;id=data.id}setConversation(id);const {data,error}=await studentSupabase.from('chat_messages').select('*').eq('conversation_id',id).order('created_at');if(error)throw error;setMessages((data||[]) as ChatMessage[])}catch(e:any){setChatError(e.message||'Nuk u hap biseda.')}finally{setChatBusy(false)}}
+ async function openChat(){setChatError('');if(!studentSupabase)return;const {data:{session},error:sessionError}=await studentSupabase.auth.getSession();if(sessionError){setChatError(sessionError.message);return}const activeUser=session?.user||null;if(!activeUser||activeUser.is_anonymous){setAuthOpen(true);setAuthNotice('Hyr në llogarinë tënde studentore për t’i shkruar administratorit.');setChatOpen(false);return}setChatOpen(true);setMessages([]);setConversation(null);setChatBusy(true);try{const {data:profileData,error:profileError}=await studentSupabase.from('student_profiles').select('*').eq('user_id',activeUser.id).maybeSingle();if(profileError)throw profileError;if(!profileData)throw new Error('Profili yt nuk u gjet. Dil dhe hyr përsëri.');setStudent(activeUser);setProfile(profileData as Profile);const q=await studentSupabase.from('chat_conversations').select('id').eq('user_id',activeUser.id).eq('is_guest',false).eq('status','open').order('created_at',{ascending:false}).limit(1).maybeSingle();if(q.error)throw q.error;let id=q.data?.id;if(!id){const {data,error}=await studentSupabase.from('chat_conversations').insert({user_id:activeUser.id,full_name:profileData.full_name,branch:profileData.branch,study_year:profileData.study_year,is_guest:false,visitor_token:null}).select('id').single();if(error)throw error;id=data.id}setConversation(id);const {data,error}=await studentSupabase.from('chat_messages').select('*').eq('conversation_id',id).order('created_at');if(error)throw error;setMessages((data||[]) as ChatMessage[])}catch(e:any){setChatError(e.message||'Nuk u hap biseda.')}finally{setChatBusy(false)}}
  async function sendMessage(e?:FormEvent, audioData?:string){e?.preventDefault();const client=studentSupabase;if(!client||!conversation||(!draft.trim()&&!audioData)||chatBusy)return;setChatBusy(true);setChatError('');try{const {data:{user:currentUser},error:userError}=await client.auth.getUser();if(userError)throw userError;if(!currentUser)throw new Error('Sesioni yt ka skaduar. Hape përsëri chat-in.');const payload={conversation_id:conversation,sender_id:currentUser.id,sender_role:'student',body:draft.trim()||null,attachment_url:audioData||null,attachment_type:audioData?'audio':null};const {data,error}=await client.from('chat_messages').insert(payload).select('*').single();if(error)throw error;setMessages(v=>v.some(x=>x.id===data.id)?v:[...v,data as ChatMessage]);setDraft('')}catch(e:any){setChatError(e.message||'Mesazhi nuk u dërgua.')}finally{setChatBusy(false)}}
  async function recordAudio(){if(recording){recorder?.stop();setRecording(false);return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const chunks:BlobPart[]=[];const mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});if(blob.size>5*1024*1024){setChatError('Audio është mbi 5 MB. Regjistro një mesazh më të shkurtër.');return}const reader=new FileReader();reader.onload=()=>sendMessage(undefined,String(reader.result));reader.readAsDataURL(blob)};mr.start();setRecorder(mr);setRecording(true)}catch{setChatError('Lejo përdorimin e mikrofonit në telefon për të dërguar audio.')}}
  async function deleteMessage(m:ChatMessage){if(!studentSupabase||!student||m.sender_id!==student.id)return;const stamp=new Date().toISOString();const {error}=await studentSupabase.from('chat_messages').update({deleted_at:stamp,body:null,attachment_url:null}).eq('id',m.id).eq('sender_id',student.id);if(!error)setMessages(v=>v.map(x=>x.id===m.id?{...x,deleted_at:stamp,body:null,attachment_url:null}:x))}
