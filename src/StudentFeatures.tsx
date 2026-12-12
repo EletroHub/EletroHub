@@ -12,6 +12,8 @@ export function AdminDashboard() {
  const [unread,setUnread]=useState(0)
  const [noticeStatus,setNoticeStatus]=useState(typeof Notification==='undefined'?'Nuk mbështetet':Notification.permission)
  const [loading,setLoading]=useState(true),[error,setError]=useState('')
+ const serviceWorkerRef=useRef<ServiceWorkerRegistration|null>(null)
+ useEffect(()=>{if(!('serviceWorker' in navigator))return; navigator.serviceWorker.register('/admin-sw.js').then(reg=>{serviceWorkerRef.current=reg}).catch(()=>{});},[])
  const refresh=async()=>{
   if(!supabase)return
   const [p,s,m,d,pr,n]=await Promise.all([
@@ -40,7 +42,9 @@ export function AdminDashboard() {
     setNotifications(v=>[item,...v].slice(0,15));setUnread(v=>v+1)
     setStats(v=>({...v,pending:v.pending+(item.event_type==='student_registration'?1:0),messages:v.messages+(item.event_type==='student_message'?1:0)}))
     if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
-     try{const n=new Notification('WebStudentor · '+item.title,{body:item.body,tag:'admin-'+item.id});n.onclick=()=>{window.focus();document.getElementById(item.event_type==='student_registration'?'admin-registrations':'admin-messages')?.scrollIntoView({behavior:'smooth'});n.close()}}catch{}
+     const options={body:item.body,tag:'admin-'+item.id,icon:'/admin-icon.svg',badge:'/admin-icon.svg',data:{target:item.event_type==='student_registration'?'admin-registrations':'admin-messages'}};
+     if(serviceWorkerRef.current){serviceWorkerRef.current.showNotification('WebStudentor · '+item.title,options).catch(()=>{});}
+     else {try{const n=new Notification('WebStudentor · '+item.title,options);n.onclick=()=>{window.focus();document.getElementById(options.data.target)?.scrollIntoView({behavior:'smooth'});n.close()}}catch{}}
     }
    }).subscribe()
   return()=>{live=false;supabase?.removeChannel(channel)}
@@ -62,7 +66,10 @@ export function AdminDashboard() {
  async function enableNotifications(){
   if(typeof Notification==='undefined'){setNoticeStatus('Nuk mbështetet');return}
   const permission=await Notification.requestPermission();setNoticeStatus(permission)
-  if(permission==='granted')new Notification('WebStudentor · Njoftimet aktive',{body:'Do të marrësh njoftim kur të regjistrohet një student ose të vijë një mesazh.'})
+  if(permission==='granted'){
+   try{serviceWorkerRef.current=await navigator.serviceWorker.register('/admin-sw.js');await serviceWorkerRef.current.showNotification('WebStudentor · Njoftimet aktive',{body:'Njoftimet për mesazhe dhe regjistrime janë aktivizuar.',icon:'/admin-icon.svg',badge:'/admin-icon.svg'})}
+   catch{new Notification('WebStudentor · Njoftimet aktive',{body:'Njoftimet janë aktivizuar.'})}
+  }
  }
  return <section className="admin-dashboard">
   <div className="admin-dashboard-heading"><div><span className="section-kicker">ADMINISTRATION / OVERVIEW</span><h2>Qendra e kontrollit</h2><p>Gjendja e platformës dhe aktivitetet e fundit në një vend.</p></div><div className="admin-dashboard-actions"><span className="admin-unread"><Bell size={15}/> {unread} të palexuara</span><button type="button" onClick={enableNotifications}><Bell size={15}/> Njoftimet: {noticeStatus}</button><button type="button" onClick={refresh}>Rifresko</button></div></div>
@@ -159,7 +166,7 @@ export function RegistrationRequests() {
 
 export function AdminInbox() {
  const [conversations,setConversations]=useState<Conversation[]>([]),[selected,setSelected]=useState<string|null>(null),[messages,setMessages]=useState<ChatMessage[]>([]),[reply,setReply]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notificationStatus,setNotificationStatus]=useState(typeof Notification==='undefined'?'Nuk mbështetet':Notification.permission),[newMessageAlert,setNewMessageAlert]=useState('')
- useEffect(()=>{const client=supabase;if(!client)return;let live=true;const load=async()=>{const {data,error}=await client.from('chat_conversations').select('id,full_name,branch,study_year,is_guest,user_id,updated_at').order('updated_at',{ascending:false});if(!live)return;if(error)setError(error.message);else setConversations((data||[]) as Conversation[]);setLoading(false)};load();const channel=client.channel('admin-chat-inbox').on('postgres_changes',{event:'*',schema:'public',table:'chat_conversations'},load).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{const m=payload.new as ChatMessage;if(m.conversation_id===selected)setMessages(v=>v.some(x=>x.id===m.id)?v:[...v,m]);if(m.sender_role!=='admin')setNewMessageAlert('Mesazh i ri nga një student.');load()}).subscribe();return()=>{live=false;client.removeChannel(channel)}},[selected])
+ useEffect(()=>{const client=supabase;if(!client)return;let live=true;const load=async()=>{const {data,error}=await client.from('chat_conversations').select('id,full_name,branch,study_year,is_guest,user_id,updated_at').order('updated_at',{ascending:false});if(!live)return;if(error)setError(error.message);else setConversations((data||[]) as Conversation[]);setLoading(false)};load();const channel=client.channel('admin-chat-inbox').on('postgres_changes',{event:'*',schema:'public',table:'chat_conversations'},load).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{const m=payload.new as ChatMessage;if(m.conversation_id===selected){setMessages(v=>v.some(x=>x.id===m.id)?v:[...v,m]);requestAnimationFrame(()=>document.querySelector('.admin-thread-messages')?.scrollTo({top:document.querySelector('.admin-thread-messages')?.scrollHeight||0,behavior:'smooth'}))}if(m.sender_role!=='admin')setNewMessageAlert('Mesazh i ri nga një student.');void load()}).subscribe();return()=>{live=false;client.removeChannel(channel)}},[selected])
  useEffect(()=>{if(!supabase||!selected){setMessages([]);return}let live=true;setMessages([]);supabase.from('chat_messages').select('*').eq('conversation_id',selected).order('created_at').then(({data,error})=>{if(!live)return;if(error)setError(error.message);else setMessages((data||[]) as ChatMessage[])});return()=>{live=false}},[selected])
  async function sendReply(e:FormEvent){e.preventDefault();if(!supabase||!selected||!reply.trim())return;try{const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session?.user)throw new Error('Sesioni i administratorit ka skaduar. Hyr përsëri.');const {data,error}=await supabase.from('chat_messages').insert({conversation_id:selected,sender_id:session.user.id,sender_role:'admin',body:reply.trim()}).select('*').single();if(error)throw error;setMessages(v=>v.some(x=>x.id===data.id)?v:[...v,data as ChatMessage]);setReply('')}catch(e:any){setError(e.message||'Përgjigjja nuk u dërgua.')}}
  async function remove(m:ChatMessage){if(!supabase)return;const {error}=await supabase.from('chat_messages').update({deleted_at:new Date().toISOString(),body:null,attachment_url:null}).eq('id',m.id);if(error)setError(error.message);else setMessages(v=>v.map(x=>x.id===m.id?{...x,deleted_at:new Date().toISOString(),body:null,attachment_url:null}:x))}
