@@ -4,6 +4,81 @@ import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square
 import { studentSupabase } from './lib/studentSupabase'
 import { supabase } from './lib/supabase'
 
+
+type AdminNotification = { id:string; event_type:'student_registration'|'student_message'; title:string; body:string; related_id:string|null; created_at:string; read_at:string|null }
+export function AdminDashboard() {
+ const [stats,setStats]=useState({pending:0,students:0,messages:0,materials:0,projects:0})
+ const [notifications,setNotifications]=useState<AdminNotification[]>([])
+ const [unread,setUnread]=useState(0)
+ const [noticeStatus,setNoticeStatus]=useState(typeof Notification==='undefined'?'Nuk mbështetet':Notification.permission)
+ const [loading,setLoading]=useState(true),[error,setError]=useState('')
+ const refresh=async()=>{
+  if(!supabase)return
+  const [p,s,m,d,pr,n]=await Promise.all([
+   supabase.from('student_registration_requests').select('id',{count:'exact',head:true}).eq('status','pending'),
+   supabase.from('student_profiles').select('user_id',{count:'exact',head:true}).eq('approved',true),
+   supabase.from('chat_messages').select('id',{count:'exact',head:true}).neq('sender_role','admin'),
+   supabase.from('study_materials').select('id',{count:'exact',head:true}),
+   supabase.from('projects').select('id',{count:'exact',head:true}),
+   supabase.from('admin_notifications').select('*').order('created_at',{ascending:false}).limit(15)
+  ])
+  const failure=[p,s,m,d,pr,n].find(x=>x.error)
+  if(failure?.error){setError(failure.error.message);setLoading(false);return}
+  setStats({pending:p.count||0,students:s.count||0,messages:m.count||0,materials:d.count||0,projects:pr.count||0})
+  const rows=(n.data||[]) as AdminNotification[]
+  setNotifications(rows);setUnread(rows.filter(x=>!x.read_at).length);setLoading(false)
+ }
+ useEffect(()=>{
+  if(!supabase)return
+  let live=true
+  const initial=async()=>{await refresh()}
+  initial()
+  const channel=supabase.channel('admin-notification-center')
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
+    const item=payload.new as AdminNotification
+    if(!live)return
+    setNotifications(v=>[item,...v].slice(0,15));setUnread(v=>v+1)
+    setStats(v=>({...v,pending:v.pending+(item.event_type==='student_registration'?1:0),messages:v.messages+(item.event_type==='student_message'?1:0)}))
+    if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
+     try{const n=new Notification('WebStudentor · '+item.title,{body:item.body,tag:'admin-'+item.id});n.onclick=()=>{window.focus();document.getElementById(item.event_type==='student_registration'?'admin-registrations':'admin-messages')?.scrollIntoView({behavior:'smooth'});n.close()}}catch{}
+    }
+   }).subscribe()
+  return()=>{live=false;supabase?.removeChannel(channel)}
+ },[])
+ async function markRead(id:string){
+  if(!supabase)return
+  const {error}=await supabase.from('admin_notifications').update({read_at:new Date().toISOString()}).eq('id',id)
+  if(error){setError(error.message);return}
+  setNotifications(v=>v.map(x=>x.id===id?{...x,read_at:new Date().toISOString()}:x));setUnread(v=>Math.max(0,v-1))
+ }
+ async function markAllRead(){
+  if(!supabase)return
+  const ids=notifications.filter(x=>!x.read_at).map(x=>x.id)
+  if(!ids.length)return
+  const {error}=await supabase.from('admin_notifications').update({read_at:new Date().toISOString()}).in('id',ids)
+  if(error){setError(error.message);return}
+  setNotifications(v=>v.map(x=>({...x,read_at:x.read_at||new Date().toISOString()})));setUnread(0)
+ }
+ async function enableNotifications(){
+  if(typeof Notification==='undefined'){setNoticeStatus('Nuk mbështetet');return}
+  const permission=await Notification.requestPermission();setNoticeStatus(permission)
+  if(permission==='granted')new Notification('WebStudentor · Njoftimet aktive',{body:'Do të marrësh njoftim kur të regjistrohet një student ose të vijë një mesazh.'})
+ }
+ return <section className="admin-dashboard">
+  <div className="admin-dashboard-heading"><div><span className="section-kicker">ADMINISTRATION / OVERVIEW</span><h2>Qendra e kontrollit</h2><p>Gjendja e platformës dhe aktivitetet e fundit në një vend.</p></div><div className="admin-dashboard-actions"><span className="admin-unread"><Bell size={15}/> {unread} të palexuara</span><button type="button" onClick={enableNotifications}><Bell size={15}/> Njoftimet: {noticeStatus}</button><button type="button" onClick={refresh}>Rifresko</button></div></div>
+  <div className="admin-stat-grid">
+   <a href="#admin-registrations"><small>REGJISTRIME NË PRITJE</small><strong>{loading?'—':stats.pending}</strong><span>Shqyrto kërkesat <UserPlus size={14}/></span></a>
+   <a href="#admin-registrations"><small>STUDENTË TË APROVUAR</small><strong>{loading?'—':stats.students}</strong><span>Llogari aktive <GraduationCap size={14}/></span></a>
+   <a href="#admin-messages"><small>MESAZHE STUDENTËSH</small><strong>{loading?'—':stats.messages}</strong><span>Hap inbox-in <MessageCircle size={14}/></span></a>
+   <a href="#admin-upload"><small>MATERIALE TË RUajtURA</small><strong>{loading?'—':stats.materials}</strong><span>Menaxho dokumentet <BookOpen size={14}/></span></a>
+   <a href="#admin-projects"><small>PROJEKTE NË ARKIV</small><strong>{loading?'—':stats.projects}</strong><span>Gjendja e koleksionit <Layers3 size={14}/></span></a>
+  </div>
+  <div className="admin-notification-panel"><div className="admin-notification-head"><div><span className="section-kicker">LIVE ACTIVITY / AUDIT TRAIL</span><h3>Qendra e njoftimeve</h3></div><button type="button" onClick={markAllRead} disabled={!unread}>Shëno të gjitha si të lexuara</button></div>
+   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions"><a href={item.event_type==='student_registration'?'#admin-registrations':'#admin-messages'}>{item.event_type==='student_registration'?'Shqyrto':'Hap mesazhet'}</a>{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
+  </div>{error&&<p className="notice error">{error}</p>}
+ </section>
+}
+
 type Profile = { user_id:string; full_name:string; branch:string; study_year:number; email_notifications?:boolean; approved?:boolean; email?:string }
 type Conversation = { id:string; full_name:string; branch:string; study_year:number; is_guest:boolean; user_id:string|null; updated_at:string }
 type ChatMessage = { id:string; conversation_id:string; sender_id:string|null; sender_role:'student'|'admin'|'guest'; body:string|null; attachment_url:string|null; attachment_type:string|null; created_at:string; deleted_at:string|null }
@@ -54,7 +129,7 @@ export function RegistrationRequests() {
    setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));
   }catch(e:any){setError(e.message||'Nuk u ruajt vendimi.');await load()}finally{setBusy(null)}
  }
- return <section className="admin-inbox admin-registrations"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT ACCOUNTS / APPROVAL</span><h2>Kërkesat për regjistrim</h2><p>Shiko të dhënat e studentëve dhe prano ose refuzo profilet.</p></div><div className="admin-inbox-tools"><button type="button" onClick={()=>setFilter(v=>v==='pending'?'all':'pending')}>{filter==='pending'?'Shfaq të gjitha':'Vetëm në pritje'}</button><button type="button" onClick={load}>Rifresko</button></div></div><div className="admin-registration-list">{rows.length?rows.map(row=><article className="admin-document-row" key={row.id}><div className="admin-document-info"><b>{row.full_name}</b><span>{row.email}</span><small>{row.branch} · Viti {row.study_year} · {new Date(row.created_at).toLocaleString('sq-AL')}</small><small>Statusi: {row.status==='pending'?'Në pritje':row.status==='approved'?'Pranuar':'Refuzuar'}</small></div>{row.status==='pending'&&<div className="admin-document-actions"><button type="button" disabled={!!busy} onClick={()=>review(row,'approved')}>{busy===row.id?'Duke ruajtur…':'Prano'}</button><button type="button" className="delete-document" disabled={!!busy} onClick={()=>review(row,'rejected')}>Refuzo</button></div>}</article>):<p className="study-empty small">Nuk ka kërkesa në këtë kategori.</p>}</div>{error&&<p className="notice error">{error}</p>}</section>
+ return <section id="admin-registrations" className="admin-inbox admin-registrations"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT ACCOUNTS / APPROVAL</span><h2>Kërkesat për regjistrim</h2><p>Shiko të dhënat e studentëve dhe prano ose refuzo profilet.</p></div><div className="admin-inbox-tools"><button type="button" onClick={()=>setFilter(v=>v==='pending'?'all':'pending')}>{filter==='pending'?'Shfaq të gjitha':'Vetëm në pritje'}</button><button type="button" onClick={load}>Rifresko</button></div></div><div className="admin-registration-list">{rows.length?rows.map(row=><article className="admin-document-row" key={row.id}><div className="admin-document-info"><b>{row.full_name}</b><span>{row.email}</span><small>{row.branch} · Viti {row.study_year} · {new Date(row.created_at).toLocaleString('sq-AL')}</small><small>Statusi: {row.status==='pending'?'Në pritje':row.status==='approved'?'Pranuar':'Refuzuar'}</small></div>{row.status==='pending'&&<div className="admin-document-actions"><button type="button" disabled={!!busy} onClick={()=>review(row,'approved')}>{busy===row.id?'Duke ruajtur…':'Prano'}</button><button type="button" className="delete-document" disabled={!!busy} onClick={()=>review(row,'rejected')}>Refuzo</button></div>}</article>):<p className="study-empty small">Nuk ka kërkesa në këtë kategori.</p>}</div>{error&&<p className="notice error">{error}</p>}</section>
 }
 
 export function AdminInbox() {
@@ -63,5 +138,5 @@ export function AdminInbox() {
  useEffect(()=>{if(!supabase||!selected){setMessages([]);return}let live=true;setMessages([]);supabase.from('chat_messages').select('*').eq('conversation_id',selected).order('created_at').then(({data,error})=>{if(!live)return;if(error)setError(error.message);else setMessages((data||[]) as ChatMessage[])});return()=>{live=false}},[selected])
  async function sendReply(e:FormEvent){e.preventDefault();if(!supabase||!selected||!reply.trim())return;try{const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;if(!session?.user)throw new Error('Sesioni i administratorit ka skaduar. Hyr përsëri.');const {data,error}=await supabase.from('chat_messages').insert({conversation_id:selected,sender_id:session.user.id,sender_role:'admin',body:reply.trim()}).select('*').single();if(error)throw error;setMessages(v=>v.some(x=>x.id===data.id)?v:[...v,data as ChatMessage]);setReply('')}catch(e:any){setError(e.message||'Përgjigjja nuk u dërgua.')}}
  async function remove(m:ChatMessage){if(!supabase)return;const {error}=await supabase.from('chat_messages').update({deleted_at:new Date().toISOString(),body:null,attachment_url:null}).eq('id',m.id);if(error)setError(error.message);else setMessages(v=>v.map(x=>x.id===m.id?{...x,deleted_at:new Date().toISOString(),body:null,attachment_url:null}:x))}
- return <section className="admin-inbox">{newMessageAlert&&<div className="notice" role="status">{newMessageAlert} <button type="button" onClick={()=>setNewMessageAlert("")}>Mbyll</button></div>}<div className="admin-inbox-head"><div><span className="section-kicker">LIVE SUPPORT / MESSAGES</span><h2>Mesazhet e studentëve</h2><p>Bisedat private dhe kërkesat e studentëve.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{conversations.length} biseda</span><button type="button" onClick={async()=>{if(typeof Notification==='undefined'){setNotificationStatus('Nuk mbështetet');return}const p=await Notification.requestPermission();setNotificationStatus(p)}}>Aktivizo njoftimet ({notificationStatus})</button></div></div><div className="admin-inbox-layout"><aside>{loading?<p>Duke ngarkuar…</p>:conversations.length?conversations.map(c=><button key={c.id} className={selected===c.id?'active':''} onClick={()=>setSelected(c.id)}><b>{c.full_name}</b><span>{c.branch} · Viti {c.study_year}</span><small>{c.is_guest?'Vizitor':'Student i regjistruar'}</small></button>):<p>Nuk ka ende biseda.</p>}</aside><div className="admin-inbox-thread">{!selected?<p>Zgjidh një bisedë për të parë mesazhet.</p>:<><div className="admin-thread-messages">{messages.map(m=><article key={m.id} className={'chat-message '+(m.sender_role==='admin'?'from-admin':'from-student')}>{m.deleted_at?<i>Mesazhi u fshi</i>:<>{m.body&&<p>{m.body}</p>}{m.attachment_type==='audio'&&m.attachment_url&&<audio controls src={m.attachment_url}/>}<small>{m.sender_role==='admin'?'Ti':m.sender_role==='guest'?'Vizitor':'Student'} · {new Date(m.created_at).toLocaleString('sq-AL')}</small></>}{m.sender_role!=='admin'&&!m.deleted_at&&<button className="message-delete" onClick={()=>remove(m)}><Trash2 size={12}/></button>}</article>)}</div><form className="chat-compose admin-reply" onSubmit={sendReply}><input value={reply} onChange={e=>setReply(e.target.value)} placeholder="Shkruaj përgjigjen…"/><button disabled={!reply.trim()}><Send size={17}/></button></form></>}</div></div>{error&&<p className="notice error">{error}</p>}</section>
+ return <section id="admin-messages" className="admin-inbox">{newMessageAlert&&<div className="notice" role="status">{newMessageAlert} <button type="button" onClick={()=>setNewMessageAlert("")}>Mbyll</button></div>}<div className="admin-inbox-head"><div><span className="section-kicker">LIVE SUPPORT / MESSAGES</span><h2>Mesazhet e studentëve</h2><p>Bisedat private dhe kërkesat e studentëve.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{conversations.length} biseda</span><button type="button" onClick={async()=>{if(typeof Notification==='undefined'){setNotificationStatus('Nuk mbështetet');return}const p=await Notification.requestPermission();setNotificationStatus(p)}}>Aktivizo njoftimet ({notificationStatus})</button></div></div><div className="admin-inbox-layout"><aside>{loading?<p>Duke ngarkuar…</p>:conversations.length?conversations.map(c=><button key={c.id} className={selected===c.id?'active':''} onClick={()=>setSelected(c.id)}><b>{c.full_name}</b><span>{c.branch} · Viti {c.study_year}</span><small>{c.is_guest?'Vizitor':'Student i regjistruar'}</small></button>):<p>Nuk ka ende biseda.</p>}</aside><div className="admin-inbox-thread">{!selected?<p>Zgjidh një bisedë për të parë mesazhet.</p>:<><div className="admin-thread-messages">{messages.map(m=><article key={m.id} className={'chat-message '+(m.sender_role==='admin'?'from-admin':'from-student')}>{m.deleted_at?<i>Mesazhi u fshi</i>:<>{m.body&&<p>{m.body}</p>}{m.attachment_type==='audio'&&m.attachment_url&&<audio controls src={m.attachment_url}/>}<small>{m.sender_role==='admin'?'Ti':m.sender_role==='guest'?'Vizitor':'Student'} · {new Date(m.created_at).toLocaleString('sq-AL')}</small></>}{m.sender_role!=='admin'&&!m.deleted_at&&<button className="message-delete" onClick={()=>remove(m)}><Trash2 size={12}/></button>}</article>)}</div><form className="chat-compose admin-reply" onSubmit={sendReply}><input value={reply} onChange={e=>setReply(e.target.value)} placeholder="Shkruaj përgjigjen…"/><button disabled={!reply.trim()}><Send size={17}/></button></form></>}</div></div>{error&&<p className="notice error">{error}</p>}</section>
 }
