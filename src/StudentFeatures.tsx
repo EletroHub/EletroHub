@@ -132,6 +132,38 @@ export function ProjectManagement() {
  </section>
 }
 type AdminStudent = { user_id:string; email:string|null; full_name:string; branch:string; study_year:number; approved:boolean; created_at:string }
+
+export function CreateStudentAccount() {
+ const [fullName,setFullName]=useState(''),[email,setEmail]=useState(''),[branch,setBranch]=useState('Inxhinieri Elektronike'),[year,setYear]=useState('1'),[password,setPassword]=useState('')
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[created,setCreated]=useState(false)
+ async function create(e:FormEvent){
+  e.preventDefault();if(!supabase)return
+  setBusy(true);setMessage('');setCreated(false)
+  try{
+   const {data,error}=await supabase.functions.invoke('create-student-account',{body:{full_name:fullName.trim(),email:email.trim().toLowerCase(),branch:branch.trim(),study_year:Number(year),password}})
+   if(error)throw error
+   if(data?.error)throw new Error(data.error)
+   setCreated(true);setMessage('Llogaria u krijua dhe u aktivizua. Studenti mund të hyjë menjëherë me emailin dhe fjalëkalimin e vendosur.')
+   setFullName('');setEmail('');setPassword('')
+  }catch(e:any){setMessage(e?.context?.error||e.message||'Nuk u krijua llogaria.')}
+  finally{setBusy(false)}
+ }
+ return <section className="admin-inbox admin-create-student">
+  <div className="admin-inbox-head"><div><span className="section-kicker">STUDENT ACCOUNTS / ADMIN ONLY</span><h2>Krijo llogari studenti</h2><p>Vetëm administratori mund të hapë llogari. Studenti hyn me email dhe fjalëkalim; nuk ka më Sign Up.</p></div></div>
+  <form className="admin-upload" onSubmit={create}>
+   <div className="admin-fields">
+    <label>Emri dhe mbiemri<input required maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Emri i studentit"/></label>
+    <label>Email i studentit<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="student@email.com"/></label>
+    <label>Dega<input required maxLength={120} value={branch} onChange={e=>setBranch(e.target.value)} placeholder="Dega / programi"/></label>
+    <label>Viti i studimit<select value={year} onChange={e=>setYear(e.target.value)}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>Viti {n}</option>)}</select></label>
+    <label>Fjalëkalimi fillestar<input required type="password" minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimumi 8 karaktere"/></label>
+   </div>
+   <div className="cover-editor-actions"><button type="submit" disabled={busy}>{busy?'Duke krijuar llogarinë…':'Krijo dhe aktivizo studentin'}</button></div>
+  </form>
+  {message&&<p className={created?'notice':'notice error'} role="status">{message}</p>}
+ </section>
+}
+
 export function StudentDirectory() {
  const [rows,setRows]=useState<AdminStudent[]>([]),[query,setQuery]=useState(''),[filter,setFilter]=useState<'all'|'approved'|'inactive'>('all'),[loading,setLoading]=useState(true),[error,setError]=useState('')
  const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else{setRows((data||[]) as AdminStudent[]);setError('')}setLoading(false)}
