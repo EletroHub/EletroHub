@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, Bo
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
-import { StudentFeatures, AdminInbox, RegistrationRequests, AdminDashboard, StudentDirectory, ProjectManagement } from './StudentFeatures'
+import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectManagement } from './StudentFeatures'
 
 const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landing page', 'Blog', 'SaaS']
 
@@ -145,14 +145,14 @@ function Detail() {
 }
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const [adminTab,setAdminTab]=useState<'overview'|'registrations'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
+ const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [files,setFiles]=useState<File[]>([]),[description,setDescription]=useState(''),[academicYear,setAcademicYear]=useState('2026–2027'),[uploadMessage,setUploadMessage]=useState(''),[uploaded,setUploaded]=useState(0)
  const [documents,setDocuments]=useState<AdminMaterial[]>([]),[documentsLoading,setDocumentsLoading]=useState(false),[deletingId,setDeletingId]=useState<string|null>(null),[managementMessage,setManagementMessage]=useState(''),[coverDocId,setCoverDocId]=useState<string|null>(null),[coverDraft,setCoverDraft]=useState<CoverConfig>({color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'}),[coverSaving,setCoverSaving]=useState(false)
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));return()=>subscription.unsubscribe()},[])
  useEffect(()=>{
   if(!('serviceWorker' in navigator))return
-  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-registrations':'registrations','admin-messages':'messages'};if(map[target])setAdminTab(map[target])}
+  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-students':'students','admin-messages':'messages'};if(map[target])setAdminTab(map[target])}
   const onMessage=(event:MessageEvent)=>{if(event.data?.type==='ADMIN_NOTIFICATION_CLICK')chooseTab(event.data.target)}
   navigator.serviceWorker.addEventListener('message',onMessage)
   const target=window.location.hash.replace('#','');if(target)chooseTab(target)
@@ -266,10 +266,9 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
-  {([['overview','Përmbledhje'],['registrations','Kërkesat'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
+  {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
  {adminTab==='overview'&&<AdminDashboard/>}
- {adminTab==='registrations'&&<RegistrationRequests/>}
  {adminTab==='students'&&<StudentDirectory/>}\n 
  {adminTab==='projects'&&<ProjectManagement/>}
  {adminTab==='messages'&&<AdminInbox/>}
