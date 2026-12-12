@@ -214,3 +214,20 @@
 .admin-empty-notifications{padding:16px;color:#8f9da9;font-size:11px;text-align:center}
 @media(max-width:900px){.admin-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.admin-dashboard{padding:15px;margin:18px 0}.admin-dashboard-heading{display:block}.admin-dashboard-actions{justify-content:flex-start;margin-top:14px}.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.admin-stat-grid>a,.admin-stat-grid>div{padding:12px}.admin-stat-grid strong{font-size:27px}.admin-notification-head{align-items:flex-start;flex-direction:column}.admin-notification-list article{grid-template-columns:30px minmax(0,1fr);gap:9px}.admin-notification-actions{grid-column:2}.admin-notification-icon{width:28px;height:28px}}
+
+.admin-directory-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 0}
+.admin-directory-toolbar>input{flex:1;min-width:150px;padding:11px 13px;border:1px solid #35424d;border-radius:6px;background:#0c131b;color:#eef3f6;outline:0;font-size:11px}
+.admin-directory-toolbar>input:focus{border-color:var(--accent)}
+.admin-directory-toolbar>div{display:flex;gap:5px;flex-wrap:wrap}
+.admin-directory-toolbar button{padding:8px 10px;border:1px solid #35424d;border-radius:5px;background:#151f29;color:#aebbc6;font-size:10px;cursor:pointer}
+.admin-directory-toolbar button.active{border-color:#708b5b;background:#202c1b;color:var(--accent)}
+.admin-student-list{display:flex;flex-direction:column}
+.admin-student-list article{display:flex;align-items:center;gap:12px;padding:13px 8px;border-top:1px solid #29343e}
+.admin-student-avatar{width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid #465c40;border-radius:50%;background:#202c1b;color:var(--accent);font:11px var(--mono)}
+.admin-student-list article>div{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.admin-student-list b{font-size:11px;color:#edf2f5}
+.admin-student-list article>div>span{font-size:10px;color:#b4c0ca;overflow-wrap:anywhere}
+.admin-student-list small{font:9px var(--mono);color:#7f8e9b}
+.admin-student-status{padding:6px 8px;border:1px solid #62454a;border-radius:4px;color:#e4a6ad;font:8px var(--mono);white-space:nowrap}
+.admin-student-status.active{border-color:#49623d;background:#1c291a;color:#b7e39c}
+@media(max-width:600px){.admin-directory-toolbar{align-items:stretch;flex-direction:column}.admin-directory-toolbar>div{justify-content:flex-start}.admin-student-list article{gap:9px}.admin-student-list small{line-height:1.5}.admin-student-status{font-size:7px}}
