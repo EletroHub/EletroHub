@@ -277,3 +277,19 @@
  .admin-inbox-thread{min-height:400px}
  .admin-thread-messages{height:340px;min-height:260px}
 }
+
+/* Chat usability refinements */
+.chat-compose textarea{flex:1;min-width:0;max-height:110px;min-height:42px;resize:none;overflow-y:auto;background:#19232d;border:1px solid #35414c;border-radius:18px;padding:12px 14px;color:#fff;outline:0;font:12px/1.45 'DM Sans',sans-serif}
+.chat-compose textarea:focus{border-color:#8eae63}
+.chat-compose textarea::placeholder{color:#87939f}
+.chat-window{right:22px;bottom:82px;left:auto;top:auto}
+.chat-fab{right:22px;bottom:22px;left:auto;top:auto}
+.message-delete{opacity:.72}
+@media(max-width:700px){
+ .chat-window{inset:12px!important;width:auto;height:auto;max-height:none;border-radius:14px}
+ .chat-fab{right:14px;bottom:14px}
+ .chat-messages{padding:12px}
+ .chat-message{max-width:91%;font-size:13px}
+ .chat-compose{padding:9px}
+ .chat-compose textarea{font-size:13px}
+}

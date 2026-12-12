@@ -4,10 +4,18 @@ import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square
 import { studentSupabase } from './lib/studentSupabase'
 import { supabase } from './lib/supabase'
 
+const WEB_PUSH_PUBLIC_KEY = 'BG6qZCGVfkO6NqgnO1bdldGZWDNlT6NofsyOBVUVxbvpQJV2WD0VTcSbKY1xZugigPTgH90YxFrTqFVIZg1gf94'
+function decodePushKey(value:string):Uint8Array {
+ const padding='='.repeat((4-value.length%4)%4)
+ const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/')
+ const raw=atob(base64)
+ return Uint8Array.from(raw,c=>c.charCodeAt(0))
+}
+
 
 type AdminNotification = { id:string; event_type:'student_registration'|'student_message'; title:string; body:string; related_id:string|null; created_at:string; read_at:string|null }
 export function AdminDashboard() {
- const [stats,setStats]=useState({pending:0,students:0,messages:0,materials:0,projects:0})
+ const [stats,setStats]=useState({students:0,messages:0,materials:0,projects:0})
  const [notifications,setNotifications]=useState<AdminNotification[]>([])
  const [unread,setUnread]=useState(0)
  const [noticeStatus,setNoticeStatus]=useState(typeof Notification==='undefined'?'Nuk mbështetet':Notification.permission)
@@ -24,9 +32,9 @@ export function AdminDashboard() {
    supabase.from('projects').select('id',{count:'exact',head:true}),
    supabase.from('admin_notifications').select('*').order('created_at',{ascending:false}).limit(15)
   ])
-  const failure=[p,s,m,d,pr,n].find(x=>x.error)
+  const failure=[s,m,d,pr,n].find(x=>x.error)
   if(failure?.error){setError(failure.error.message);setLoading(false);return}
-  setStats({pending:p.count||0,students:s.count||0,messages:m.count||0,materials:d.count||0,projects:pr.count||0})
+  setStats({students:s.count||0,messages:m.count||0,materials:d.count||0,projects:pr.count||0})
   const rows=(n.data||[]) as AdminNotification[]
   setNotifications(rows);setUnread(rows.filter(x=>!x.read_at).length);setLoading(false)
  }
@@ -40,7 +48,7 @@ export function AdminDashboard() {
     const item=payload.new as AdminNotification
     if(!live)return
     setNotifications(v=>[item,...v].slice(0,15));setUnread(v=>v+1)
-    setStats(v=>({...v,pending:v.pending+(item.event_type==='student_registration'?1:0),messages:v.messages+(item.event_type==='student_message'?1:0)}))
+    setStats(v=>({...v,messages:v.messages+(item.event_type==='student_message'?1:0)}))
    }).subscribe()
   return()=>{live=false;supabase?.removeChannel(channel)}
  },[])
@@ -59,24 +67,50 @@ export function AdminDashboard() {
   setNotifications(v=>v.map(x=>({...x,read_at:x.read_at||new Date().toISOString()})));setUnread(0)
  }
  async function enableNotifications(){
-  if(typeof Notification==='undefined'){setNoticeStatus('Nuk mbështetet');return}
+  if(typeof Notification==='undefined'||!('serviceWorker' in navigator)||!('PushManager' in window)){setNoticeStatus('Nuk mbështetet');return}
   const permission=await Notification.requestPermission();setNoticeStatus(permission)
-  if(permission==='granted'){
-   try{serviceWorkerRef.current=await navigator.serviceWorker.register('/admin-sw.js');await serviceWorkerRef.current.showNotification('WebStudentor · Njoftimet aktive',{body:'Njoftimet për mesazhe dhe regjistrime janë aktivizuar.',icon:'/admin-icon.svg',badge:'/admin-icon.svg'})}
-   catch{new Notification('WebStudentor · Njoftimet aktive',{body:'Njoftimet janë aktivizuar.'})}
+  if(permission!=='granted')return
+  try{
+   if(!supabase)throw new Error('Lidhja me Supabase mungon.')
+   serviceWorkerRef.current=await navigator.serviceWorker.register('/admin-sw.js')
+   const registration=await navigator.serviceWorker.ready
+   const {data:{user},error:userError}=await supabase.auth.getUser()
+   if(userError)throw userError
+   if(!user||user.app_metadata?.role!=='admin')throw new Error('Hyr me llogarinë e administratorit për të aktivizuar njoftimet.')
+   let subscription=await registration.pushManager.getSubscription()
+   if(!subscription)subscription=await registration.pushManager.subscribe({
+    userVisibleOnly:true,
+    applicationServerKey:decodePushKey(WEB_PUSH_PUBLIC_KEY) as BufferSource
+   })
+   const {error:saveError}=await supabase.from('admin_push_subscriptions').upsert({
+    admin_user_id:user.id,
+    endpoint:subscription.endpoint,
+    subscription:subscription.toJSON()
+   },{onConflict:'endpoint'})
+   if(saveError)throw saveError
+   serviceWorkerRef.current=registration
+   await registration.showNotification('WebStudentor · Njoftimet aktive',{
+    body:'Kjo pajisje u regjistrua për njoftime push.',
+    icon:'/admin-icon.svg',
+    badge:'/admin-icon.svg',
+    tag:'webstudentor-push-ready'
+   })
+   setNoticeStatus('Aktive në këtë pajisje')
+  }catch(error:any){
+   setNoticeStatus('Gabim')
+   setError(error?.message||'Nuk u regjistrua pajisja për njoftime.')
   }
  }
  return <section className="admin-dashboard">
   <div className="admin-dashboard-heading"><div><span className="section-kicker">ADMINISTRATION / OVERVIEW</span><h2>Qendra e kontrollit</h2><p>Gjendja e platformës dhe aktivitetet e fundit në një vend.</p></div><div className="admin-dashboard-actions"><span className="admin-unread"><Bell size={15}/> {unread} të palexuara</span><button type="button" onClick={enableNotifications}><Bell size={15}/> Njoftimet: {noticeStatus}</button><button type="button" onClick={refresh}>Rifresko</button></div></div>
   <div className="admin-stat-grid">
-   <a href="#admin-registrations"><small>REGJISTRIME NË PRITJE</small><strong>{loading?'—':stats.pending}</strong><span>Shqyrto kërkesat <UserPlus size={14}/></span></a>
-   <a href="#admin-registrations"><small>STUDENTË TË APROVUAR</small><strong>{loading?'—':stats.students}</strong><span>Llogari aktive <GraduationCap size={14}/></span></a>
+   <a href="#admin-students"><small>STUDENTË TË REGJISTRUAR</small><strong>{loading?'—':stats.students}</strong><span>Llogari aktive <GraduationCap size={14}/></span></a>
    <a href="#admin-messages"><small>MESAZHE STUDENTËSH</small><strong>{loading?'—':stats.messages}</strong><span>Hap inbox-in <MessageCircle size={14}/></span></a>
    <a href="#admin-upload"><small>MATERIALE TË RUajtURA</small><strong>{loading?'—':stats.materials}</strong><span>Menaxho dokumentet <BookOpen size={14}/></span></a>
    <div><small>PROJEKTE NË ARKIV</small><strong>{loading?'—':stats.projects}</strong><span>Gjendja e koleksionit <Layers3 size={14}/></span></div>
   </div>
   <div className="admin-notification-panel"><div className="admin-notification-head"><div><span className="section-kicker">LIVE ACTIVITY / AUDIT TRAIL</span><h3>Qendra e njoftimeve</h3></div><button type="button" onClick={markAllRead} disabled={!unread}>Shëno të gjitha si të lexuara</button></div>
-   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions"><a href={item.event_type==='student_registration'?'#admin-registrations':'#admin-messages'}>{item.event_type==='student_registration'?'Shqyrto':'Hap mesazhet'}</a>{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
+   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions"><a href={item.event_type==='student_registration'?'#admin-students':'#admin-messages'}>{item.event_type==='student_registration'?'Shiko studentët':'Hap mesazhet'}</a>{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
   </div>{error&&<p className="notice error">{error}</p>}
  </section>
 }
@@ -94,36 +128,54 @@ export function StudentFeatures() {
  const [chatBusy,setChatBusy]=useState(false),[chatError,setChatError]=useState(''),[recording,setRecording]=useState(false)
  const [recorder,setRecorder]=useState<MediaRecorder|null>(null)
  const endRef=useRef<HTMLDivElement>(null)
- useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}const {data,error}=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!active)return;setProfile(error||!data?null:data as Profile)};client.auth.getSession().then(({data})=>syncProfile(data.session?.user||null));const {data:{subscription}}=client.auth.onAuthStateChange((_e,s)=>{void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
+ useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile)};client.auth.getSession().then(({data})=>syncProfile(data.session?.user||null));const {data:{subscription}}=client.auth.onAuthStateChange((_e,s)=>{void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'})},[messages,chatOpen])
  useEffect(()=>{const client=studentSupabase;if(!client||!conversation)return;const channel=client.channel('student-chat-'+conversation).on('postgres_changes',{event:'*',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversation},payload=>{const row=payload.new as ChatMessage;if(row?.id)setMessages(v=>v.some(x=>x.id===row.id)?v:v.concat(row))}).subscribe();return()=>{client.removeChannel(channel)}},[conversation])
  async function authenticate(e:FormEvent){
   e.preventDefault();const client=studentSupabase;if(!client)return;
   const cleanEmail=email.trim().toLowerCase();setAuthBusy(true);setAuthNotice('');
   try{
-   let authResult=await client.auth.signInWithPassword({email:cleanEmail,password});
-   if(authResult.error){
-    const signup=await client.auth.signUp({email:cleanEmail,password});
+   const signedIn=await client.auth.signInWithPassword({email:cleanEmail,password});
+   let authenticatedUser=signedIn.data.user;
+   let authenticatedSession=signedIn.data.session;
+   if(signedIn.error){
+    if(/email not confirmed/i.test(signedIn.error.message)){
+     throw new Error('Adresa e emailit nuk është konfirmuar ende. Hap mesazhin e konfirmimit që të kemi dërguar dhe pastaj hyr përsëri.');
+    }
+    const signup=await client.auth.signUp({
+     email:cleanEmail,
+     password,
+     options:{
+      emailRedirectTo:window.location.origin+'/',
+      data:{full_name:cleanEmail.split('@')[0]}
+     }
+    });
     if(signup.error){
-     if(/already registered|user already exists/i.test(signup.error.message))throw new Error('Email ose fjalëkalim i pasaktë. Kontrollo të dhënat dhe provo përsëri.');
+     if(/already registered|user already exists/i.test(signup.error.message)){
+      throw new Error('Kjo llogari ekziston. Kontrollo emailin dhe fjalëkalimin, ose konfirmo emailin nëse sapo je regjistruar.');
+     }
      throw signup.error;
     }
-    if(!signup.data.session)throw new Error('Llogaria u krijua, por Supabase ende kërkon konfirmim emaili. Çaktivizo Confirm email te Authentication → Sign In / Providers → Email që studenti të hyjë menjëherë.');
-    authResult={data:signup.data,error:null};
+    if(!signup.data.session){
+     setAuthNotice('Llogaria u krijua. Kontrollo emailin dhe kliko lidhjen e konfirmimit. Pas konfirmimit, kthehu këtu dhe hyr me të njëjtin email dhe fjalëkalim.');
+     return;
+    }
+    authenticatedUser=signup.data.user;
+    authenticatedSession=signup.data.session;
    }
-   if(!authResult.data.user||!authResult.data.session)throw new Error('Nuk u krijua sesioni. Provo përsëri.');
+   if(!authenticatedUser||!authenticatedSession)throw new Error('Nuk u krijua sesioni. Provo përsëri.');
    const {error:profileError}=await client.rpc('ensure_student_profile');
    if(profileError)throw profileError;
-   const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authResult.data.user.id).single();
+   const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authenticatedUser.id).single();
    if(loadError)throw loadError;
-   setStudent(authResult.data.user);setProfile(profileData as Profile);setAuthNotice('Llogaria është aktive. Të dhënat ruhen dhe do të mbetesh i identifikuar derisa të dalësh vetë.');
+   setStudent(authenticatedUser);setProfile(profileData as Profile);setAuthNotice('U identifikove me sukses. Llogaria dhe profili yt ruhen në databazë.');
    setAuthOpen(false);
   }catch(e:any){setAuthNotice(e.message||'Nuk u krye hyrja. Provo përsëri.')}
   finally{setAuthBusy(false)}
  }
  async function toggleEmailNotifications(){if(!studentSupabase||!student||!profile)return;const next=profile.email_notifications===false;const {error}=await studentSupabase.from('student_profiles').update({email_notifications:next}).eq('user_id',student.id);if(error){setAuthNotice(error.message);return}setProfile({...profile,email_notifications:next})}
  async function signOut(){await studentSupabase?.auth.signOut();setStudent(null);setProfile(null);setAuthOpen(false);setAuthNotice('')}
- async function openChat(){setChatError('');if(!studentSupabase)return;const {data:{session},error:sessionError}=await studentSupabase.auth.getSession();if(sessionError){setChatError(sessionError.message);return}const activeUser=session?.user||null;if(!activeUser||activeUser.is_anonymous){setAuthMode('login');setAuthOpen(true);setAuthNotice('Hyr në llogarinë tënde studentore për t’i shkruar administratorit.');setChatOpen(false);return}setChatOpen(true);setMessages([]);setConversation(null);setChatBusy(true);try{const {data:profileData,error:profileError}=await studentSupabase.from('student_profiles').select('*').eq('user_id',activeUser.id).maybeSingle();if(profileError)throw profileError;if(!profileData)throw new Error('Profili yt nuk u gjet. Dil dhe hyr përsëri.');setStudent(activeUser);setProfile(profileData as Profile);const q=await studentSupabase.from('chat_conversations').select('id').eq('user_id',activeUser.id).eq('is_guest',false).eq('status','open').order('created_at',{ascending:false}).limit(1).maybeSingle();if(q.error)throw q.error;let id=q.data?.id;if(!id){const {data,error}=await studentSupabase.from('chat_conversations').insert({user_id:activeUser.id,full_name:profileData.full_name,branch:profileData.branch,study_year:profileData.study_year,is_guest:false,visitor_token:null}).select('id').single();if(error)throw error;id=data.id}setConversation(id);const {data,error}=await studentSupabase.from('chat_messages').select('*').eq('conversation_id',id).order('created_at');if(error)throw error;setMessages((data||[]) as ChatMessage[])}catch(e:any){setChatError(e.message||'Nuk u hap biseda.')}finally{setChatBusy(false)}}
+ async function openChat(){setChatError('');if(!studentSupabase)return;const {data:{session},error:sessionError}=await studentSupabase.auth.getSession();if(sessionError){setChatError(sessionError.message);return}const activeUser=session?.user||null;if(!activeUser||activeUser.is_anonymous){setAuthOpen(true);setAuthNotice('Hyr në llogarinë tënde studentore për t’i shkruar administratorit.');setChatOpen(false);return}setChatOpen(true);setMessages([]);setConversation(null);setChatBusy(true);try{const {data:profileData,error:profileError}=await studentSupabase.from('student_profiles').select('*').eq('user_id',activeUser.id).maybeSingle();if(profileError)throw profileError;if(!profileData)throw new Error('Profili yt nuk u gjet. Dil dhe hyr përsëri.');setStudent(activeUser);setProfile(profileData as Profile);const q=await studentSupabase.from('chat_conversations').select('id').eq('user_id',activeUser.id).eq('is_guest',false).eq('status','open').order('created_at',{ascending:false}).limit(1).maybeSingle();if(q.error)throw q.error;let id=q.data?.id;if(!id){const {data,error}=await studentSupabase.from('chat_conversations').insert({user_id:activeUser.id,full_name:profileData.full_name,branch:profileData.branch,study_year:profileData.study_year,is_guest:false,visitor_token:null}).select('id').single();if(error)throw error;id=data.id}setConversation(id);const {data,error}=await studentSupabase.from('chat_messages').select('*').eq('conversation_id',id).order('created_at');if(error)throw error;setMessages((data||[]) as ChatMessage[])}catch(e:any){setChatError(e.message||'Nuk u hap biseda.')}finally{setChatBusy(false)}}
  async function sendMessage(e?:FormEvent, audioData?:string){e?.preventDefault();const client=studentSupabase;if(!client||!conversation||(!draft.trim()&&!audioData)||chatBusy)return;setChatBusy(true);setChatError('');try{const {data:{user:currentUser},error:userError}=await client.auth.getUser();if(userError)throw userError;if(!currentUser)throw new Error('Sesioni yt ka skaduar. Hape përsëri chat-in.');const payload={conversation_id:conversation,sender_id:currentUser.id,sender_role:'student',body:draft.trim()||null,attachment_url:audioData||null,attachment_type:audioData?'audio':null};const {data,error}=await client.from('chat_messages').insert(payload).select('*').single();if(error)throw error;setMessages(v=>v.some(x=>x.id===data.id)?v:[...v,data as ChatMessage]);setDraft('')}catch(e:any){setChatError(e.message||'Mesazhi nuk u dërgua.')}finally{setChatBusy(false)}}
  async function recordAudio(){if(recording){recorder?.stop();setRecording(false);return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const chunks:BlobPart[]=[];const mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});if(blob.size>5*1024*1024){setChatError('Audio është mbi 5 MB. Regjistro një mesazh më të shkurtër.');return}const reader=new FileReader();reader.onload=()=>sendMessage(undefined,String(reader.result));reader.readAsDataURL(blob)};mr.start();setRecorder(mr);setRecording(true)}catch{setChatError('Lejo përdorimin e mikrofonit në telefon për të dërguar audio.')}}
  async function deleteMessage(m:ChatMessage){if(!studentSupabase||!student||m.sender_id!==student.id)return;const stamp=new Date().toISOString();const {error}=await studentSupabase.from('chat_messages').update({deleted_at:stamp,body:null,attachment_url:null}).eq('id',m.id).eq('sender_id',student.id);if(!error)setMessages(v=>v.map(x=>x.id===m.id?{...x,deleted_at:stamp,body:null,attachment_url:null}:x))}
@@ -131,9 +183,9 @@ export function StudentFeatures() {
  return <>
   <section className="student-hub"><div><span className="section-kicker">STUDENT SPACE / WEB STUDENT FOR ENGINEERING</span><h2>Hapësira jote e <em>studimit.</em></h2><p>Hyr me email dhe fjalëkalim për të ruajtur bisedat dhe për të marrë njoftime.</p></div><div className="student-hub-actions">{student&&profile?<><span className="student-greeting"><UserRound size={16}/> {profile.full_name}</span><label className="student-email-pref"><input type="checkbox" checked={profile.email_notifications!==false} onChange={toggleEmailNotifications}/> Email për materiale të reja</label><button onClick={signOut}><LogOut size={15}/> Dil</button></>:<button onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Hyr</button>}{student&&profile&&<button className="student-chat-launch" onClick={openChat}><MessageCircle size={17}/> Mesazh administratorit</button>}</div></section>
   {authOpen&&<div className="student-modal-backdrop" onClick={()=>setAuthOpen(false)}><section className="student-modal" onClick={e=>e.stopPropagation()}><button className="student-modal-close" onClick={()=>setAuthOpen(false)}><X size={18}/></button><span className="section-kicker">WEB STUDENTOR / LLOGARIA STUDENTORE</span><h2>Hyr në WebStudentor</h2><form onSubmit={authenticate}><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="email@..."/></label><label>Fjalëkalimi<input type="password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimumi 6 karaktere"/></label><button className="student-primary" disabled={authBusy}>{authBusy?'Duke punuar…':'Vazhdo'}</button></form>{authNotice&&<p className="notice">{authNotice}</p>}</section></div>}
-  {student&&profile&&<button className="chat-fab" style={{position:"fixed",top:"20px",left:"20px",right:"auto",bottom:"auto",zIndex:1000}} onClick={openChat} aria-label="Hap mesazhet"><MessageCircle size={22}/><span>Mesazhet</span></button>}
-  {chatOpen&&<div className="chat-window" style={{position:"fixed",top:"76px",left:"20px",right:"auto",bottom:"auto",zIndex:1001}}><header><div><b>MESAZHET E ADMINISTRATORIT</b><small>Bisedë private me administratorin</small></div><button onClick={closeChat}><X size={18}/></button></header>
-   {!conversation?<div className="chat-start"><p>{chatBusy?'Po hapet biseda jote…':'Biseda nuk u hap.'}</p><button onClick={openChat} disabled={chatBusy}>Provo përsëri</button></div>:<><div className="chat-messages">{messages.map(m=><article key={m.id} className={'chat-message '+(m.sender_role==='admin'?'from-admin':'from-student')}>{m.deleted_at?<i>Mesazhi u fshi</i>:<>{m.body&&<p>{m.body}</p>}{m.attachment_type==='audio'&&m.attachment_url&&<audio controls src={m.attachment_url}/>}<small>{new Date(m.created_at).toLocaleTimeString('sq-AL',{hour:'2-digit',minute:'2-digit'})}</small></>}{student&&m.sender_id===student.id&&!m.deleted_at&&<button className="message-delete" onClick={()=>deleteMessage(m)}><Trash2 size={12}/></button>}</article>)}<div ref={endRef}/></div><form className="chat-compose" onSubmit={e=>sendMessage(e)}><button type="button" className={recording?'recording':''} onClick={recordAudio}>{recording?<Square size={17}/>:<Mic size={17}/>}</button><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Shkruaj një mesazh..." disabled={chatBusy}/><button type="submit" disabled={chatBusy||!draft.trim()}><Send size={17}/></button></form></>}
+  {student&&profile&&<button className="chat-fab"  onClick={openChat} aria-label="Hap mesazhet"><MessageCircle size={22}/><span>Mesazhet</span></button>}
+  {chatOpen&&<div className="chat-window" ><header><div><b>MESAZHET E ADMINISTRATORIT</b><small>Bisedë private me administratorin</small></div><button onClick={closeChat}><X size={18}/></button></header>
+   {!conversation?<div className="chat-start"><p>{chatBusy?'Po hapet biseda jote…':'Biseda nuk u hap.'}</p><button onClick={openChat} disabled={chatBusy}>Provo përsëri</button></div>:<><div className="chat-messages">{messages.map(m=><article key={m.id} className={'chat-message '+(m.sender_role==='admin'?'from-admin':'from-student')}>{m.deleted_at?<i>Mesazhi u fshi</i>:<>{m.body&&<p>{m.body}</p>}{m.attachment_type==='audio'&&m.attachment_url&&<audio controls src={m.attachment_url}/>}<small>{new Date(m.created_at).toLocaleTimeString('sq-AL',{hour:'2-digit',minute:'2-digit'})}</small></>}{student&&m.sender_id===student.id&&!m.deleted_at&&<button className="message-delete" onClick={()=>deleteMessage(m)}><Trash2 size={12}/></button>}</article>)}<div ref={endRef}/></div><form className="chat-compose" onSubmit={e=>sendMessage(e)}><button type="button" className={recording?'recording':''} onClick={recordAudio}>{recording?<Square size={17}/>:<Mic size={17}/>}</button><textarea rows={1} maxLength={2000} value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Shkruaj një mesazh..." disabled={chatBusy}/><button type="submit" disabled={chatBusy||!draft.trim()}><Send size={17}/></button></form></>}
    {chatError&&<p className="chat-error">{chatError}</p>}<footer><span>Mesazhet private · WEBSTUDENTOR</span><span>Student i regjistruar</span></footer>
   </div>}
  </>

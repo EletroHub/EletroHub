@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, Bo
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
-import { StudentFeatures, AdminInbox, RegistrationRequests, AdminDashboard, StudentDirectory, ProjectManagement } from './StudentFeatures'
+import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectManagement } from './StudentFeatures'
 
 const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landing page', 'Blog', 'SaaS']
 
@@ -145,14 +145,14 @@ function Detail() {
 }
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const [adminTab,setAdminTab]=useState<'overview'|'registrations'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
+ const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [files,setFiles]=useState<File[]>([]),[description,setDescription]=useState(''),[academicYear,setAcademicYear]=useState('2026–2027'),[uploadMessage,setUploadMessage]=useState(''),[uploaded,setUploaded]=useState(0)
  const [documents,setDocuments]=useState<AdminMaterial[]>([]),[documentsLoading,setDocumentsLoading]=useState(false),[deletingId,setDeletingId]=useState<string|null>(null),[managementMessage,setManagementMessage]=useState(''),[coverDocId,setCoverDocId]=useState<string|null>(null),[coverDraft,setCoverDraft]=useState<CoverConfig>({color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'}),[coverSaving,setCoverSaving]=useState(false)
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));return()=>subscription.unsubscribe()},[])
  useEffect(()=>{
   if(!('serviceWorker' in navigator))return
-  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-registrations':'registrations','admin-messages':'messages'};if(map[target])setAdminTab(map[target])}
+  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-students':'students','admin-messages':'messages'};if(map[target])setAdminTab(map[target])}
   const onMessage=(event:MessageEvent)=>{if(event.data?.type==='ADMIN_NOTIFICATION_CLICK')chooseTab(event.data.target)}
   navigator.serviceWorker.addEventListener('message',onMessage)
   const target=window.location.hash.replace('#','');if(target)chooseTab(target)
@@ -245,20 +245,6 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  }
 
  const admin=user?.app_metadata?.role==='admin'
- useEffect(()=>{
-  const client=supabase
-  if(!admin||!client)return
-  let live=true
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('/admin-sw.js').catch(()=>{})
-  const channel=client.channel('admin-global-push-notifications')
-   .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
-    const item=payload.new as {id:string;event_type:string;title:string;body:string}
-    if(!live||typeof Notification==='undefined'||Notification.permission!=='granted')return
-    const target=item.event_type==='student_registration'?'admin-registrations':'admin-messages'
-    navigator.serviceWorker.ready.then(reg=>reg.showNotification('WebStudentor · '+item.title,{body:item.body,tag:'admin-'+item.id,icon:'/admin-icon.svg',badge:'/admin-icon.svg',data:{target}})).catch(()=>{})
-   }).subscribe()
-  return()=>{live=false;client.removeChannel(channel)}
- },[admin])
  useEffect(()=>{if(!admin||!supabase)return;let live=true;setDocumentsLoading(true);supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,storage_path,original_file_name,created_at,cover_config').order('created_at',{ascending:false}).then(({data,error})=>{if(!live)return;if(error)setManagementMessage('Dokumentet nuk u lexuan: '+error.message);else setDocuments((data||[]) as AdminMaterial[]);setDocumentsLoading(false)});return()=>{live=false}},[admin])
  async function saveCover(){if(!supabase||!coverDocId)return;setCoverSaving(true);setManagementMessage('');const {error}=await supabase.from('study_materials').update({cover_config:coverDraft}).eq('id',coverDocId);if(error)setManagementMessage('Kopertina nuk u ruajt: '+error.message);else{setDocuments(rows=>rows.map(row=>row.id===coverDocId?{...row,cover_config:coverDraft}:row));setManagementMessage('Kopertina u ruajt me sukses.')}setCoverSaving(false)}
  async function deleteDocument(doc:AdminMaterial){if(!supabase||deletingId)return;const label=doc.original_file_name||doc.title;if(!window.confirm('A je i sigurt që dëshiron të fshish “'+label+'”? Ky veprim nuk mund të zhbëhet.'))return;setDeletingId(doc.id);setManagementMessage('');let path=doc.storage_path;if(!path&&doc.file_url){const marker='/study-materials/';const index=doc.file_url.indexOf(marker);if(index>=0)path=decodeURIComponent(doc.file_url.slice(index+marker.length).split('?')[0])}if(path){const {error:storageError}=await supabase.storage.from('study-materials').remove([path]);if(storageError){setManagementMessage('Dokumenti nuk u fshi nga Storage: '+storageError.message);setDeletingId(null);return}}const {error:dbError}=await supabase.from('study_materials').delete().eq('id',doc.id);if(dbError){setManagementMessage('Skedari u hoq nga Storage, por rekordi nuk u fshi nga databaza: '+dbError.message);setDeletingId(null);return}setDocuments(current=>current.filter(item=>item.id!==doc.id));setManagementMessage('Dokumenti “'+label+'” u fshi me sukses.');setDeletingId(null)}
@@ -266,10 +252,9 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
-  {([['overview','Përmbledhje'],['registrations','Kërkesat'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
+  {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
  {adminTab==='overview'&&<AdminDashboard/>}
- {adminTab==='registrations'&&<RegistrationRequests/>}
  {adminTab==='students'&&<StudentDirectory/>}\n 
  {adminTab==='projects'&&<ProjectManagement/>}
  {adminTab==='messages'&&<AdminInbox/>}
