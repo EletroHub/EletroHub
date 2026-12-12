@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square, Trash2, Headphones, BookOpen, Bell } from 'lucide-react'
+import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square, Trash2, Headphones, BookOpen, Bell, GraduationCap, Layers3 } from 'lucide-react'
 import { studentSupabase } from './lib/studentSupabase'
 import { supabase } from './lib/supabase'
 
