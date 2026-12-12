@@ -116,6 +116,18 @@ export function StudentFeatures() {
 }
 
 
+type AdminStudent = { user_id:string; email:string|null; full_name:string; branch:string; study_year:number; approved:boolean; created_at:string }
+export function StudentDirectory() {
+ const [rows,setRows]=useState<AdminStudent[]>([]),[query,setQuery]=useState(''),[filter,setFilter]=useState<'all'|'approved'|'inactive'>('all'),[loading,setLoading]=useState(true),[error,setError]=useState('')
+ const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else{setRows((data||[]) as AdminStudent[]);setError('')}setLoading(false)}
+ useEffect(()=>{load()},[])
+ const shown=rows.filter(r=>(filter==='all'||(filter==='approved'?r.approved:!r.approved))&&[r.full_name,r.email||'',r.branch].join(' ').toLowerCase().includes(query.toLowerCase()))
+ return <section className="admin-inbox admin-student-directory"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT DATABASE / ACCOUNTS</span><h2>Databaza e studentëve</h2><p>Lista e llogarive të krijuara dhe të miratuara nga administratori.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{rows.length} profile</span><button type="button" onClick={load}>Rifresko</button></div></div>
+  <div className="admin-directory-toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko me emër, email ose degë…"/><div><button type="button" className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>Të gjithë</button><button type="button" className={filter==='approved'?'active':''} onClick={()=>setFilter('approved')}>Aktivë</button><button type="button" className={filter==='inactive'?'active':''} onClick={()=>setFilter('inactive')}>Jo aktivë</button></div></div>
+  {loading?<p className="study-empty small">Po ngarkohet databaza…</p>:shown.length?<div className="admin-student-list">{shown.map(row=><article key={row.user_id}><span className="admin-student-avatar">{row.full_name.trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('')}</span><div><b>{row.full_name}</b><span>{row.email||'Pa email'}</span><small>{row.branch} · Viti {row.study_year} · {new Date(row.created_at).toLocaleDateString('sq-AL')}</small></div><span className={row.approved?'admin-student-status active':'admin-student-status'}>{row.approved?'AKTIV':'JO AKTIV'}</span></article>)}</div>:<p className="study-empty small">Nuk u gjetën profile në këtë kategori.</p>}
+  {error&&<p className="notice error">{error}</p>}
+ </section>
+}
 type RegistrationRequest = { id:string; auth_user_id:string; email:string; full_name:string; branch:string; study_year:number; status:'pending'|'approved'|'rejected'; created_at:string }
 export function RegistrationRequests() {
  const [rows,setRows]=useState<RegistrationRequest[]>([]),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState(''),[filter,setFilter]=useState<'pending'|'all'>('pending')
