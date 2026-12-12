@@ -245,6 +245,19 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  }
 
  const admin=user?.app_metadata?.role==='admin'
+ useEffect(()=>{
+  if(!admin||!supabase)return
+  let live=true
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/admin-sw.js').catch(()=>{})
+  const channel=supabase.channel('admin-global-push-notifications')
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
+    const item=payload.new as {id:string;event_type:string;title:string;body:string}
+    if(!live||typeof Notification==='undefined'||Notification.permission!=='granted')return
+    const target=item.event_type==='student_registration'?'admin-registrations':'admin-messages'
+    navigator.serviceWorker.ready.then(reg=>reg.showNotification('WebStudentor · '+item.title,{body:item.body,tag:'admin-'+item.id,icon:'/admin-icon.svg',badge:'/admin-icon.svg',data:{target}})).catch(()=>{})
+   }).subscribe()
+  return()=>{live=false;supabase.removeChannel(channel)}
+ },[admin])
  useEffect(()=>{if(!admin||!supabase)return;let live=true;setDocumentsLoading(true);supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,storage_path,original_file_name,created_at,cover_config').order('created_at',{ascending:false}).then(({data,error})=>{if(!live)return;if(error)setManagementMessage('Dokumentet nuk u lexuan: '+error.message);else setDocuments((data||[]) as AdminMaterial[]);setDocumentsLoading(false)});return()=>{live=false}},[admin])
  async function saveCover(){if(!supabase||!coverDocId)return;setCoverSaving(true);setManagementMessage('');const {error}=await supabase.from('study_materials').update({cover_config:coverDraft}).eq('id',coverDocId);if(error)setManagementMessage('Kopertina nuk u ruajt: '+error.message);else{setDocuments(rows=>rows.map(row=>row.id===coverDocId?{...row,cover_config:coverDraft}:row));setManagementMessage('Kopertina u ruajt me sukses.')}setCoverSaving(false)}
  async function deleteDocument(doc:AdminMaterial){if(!supabase||deletingId)return;const label=doc.original_file_name||doc.title;if(!window.confirm('A je i sigurt që dëshiron të fshish “'+label+'”? Ky veprim nuk mund të zhbëhet.'))return;setDeletingId(doc.id);setManagementMessage('');let path=doc.storage_path;if(!path&&doc.file_url){const marker='/study-materials/';const index=doc.file_url.indexOf(marker);if(index>=0)path=decodeURIComponent(doc.file_url.slice(index+marker.length).split('?')[0])}if(path){const {error:storageError}=await supabase.storage.from('study-materials').remove([path]);if(storageError){setManagementMessage('Dokumenti nuk u fshi nga Storage: '+storageError.message);setDeletingId(null);return}}const {error:dbError}=await supabase.from('study_materials').delete().eq('id',doc.id);if(dbError){setManagementMessage('Skedari u hoq nga Storage, por rekordi nuk u fshi nga databaza: '+dbError.message);setDeletingId(null);return}setDocuments(current=>current.filter(item=>item.id!==doc.id));setManagementMessage('Dokumenti “'+label+'” u fshi me sukses.');setDeletingId(null)}
