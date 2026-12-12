@@ -246,17 +246,18 @@ function Admin({standalone=false}:{standalone?:boolean}) {
 
  const admin=user?.app_metadata?.role==='admin'
  useEffect(()=>{
-  if(!admin||!supabase)return
+  const client=supabase
+  if(!admin||!client)return
   let live=true
   if('serviceWorker' in navigator)navigator.serviceWorker.register('/admin-sw.js').catch(()=>{})
-  const channel=supabase.channel('admin-global-push-notifications')
+  const channel=client.channel('admin-global-push-notifications')
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_notifications'},payload=>{
     const item=payload.new as {id:string;event_type:string;title:string;body:string}
     if(!live||typeof Notification==='undefined'||Notification.permission!=='granted')return
     const target=item.event_type==='student_registration'?'admin-registrations':'admin-messages'
     navigator.serviceWorker.ready.then(reg=>reg.showNotification('WebStudentor · '+item.title,{body:item.body,tag:'admin-'+item.id,icon:'/admin-icon.svg',badge:'/admin-icon.svg',data:{target}})).catch(()=>{})
    }).subscribe()
-  return()=>{live=false;supabase.removeChannel(channel)}
+  return()=>{live=false;client.removeChannel(channel)}
  },[admin])
  useEffect(()=>{if(!admin||!supabase)return;let live=true;setDocumentsLoading(true);supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,storage_path,original_file_name,created_at,cover_config').order('created_at',{ascending:false}).then(({data,error})=>{if(!live)return;if(error)setManagementMessage('Dokumentet nuk u lexuan: '+error.message);else setDocuments((data||[]) as AdminMaterial[]);setDocumentsLoading(false)});return()=>{live=false}},[admin])
  async function saveCover(){if(!supabase||!coverDocId)return;setCoverSaving(true);setManagementMessage('');const {error}=await supabase.from('study_materials').update({cover_config:coverDraft}).eq('id',coverDocId);if(error)setManagementMessage('Kopertina nuk u ruajt: '+error.message);else{setDocuments(rows=>rows.map(row=>row.id===coverDocId?{...row,cover_config:coverDraft}:row));setManagementMessage('Kopertina u ruajt me sukses.')}setCoverSaving(false)}
