@@ -158,7 +158,7 @@ export function StudentFeatures() {
      throw signup.error;
     }
     if(!signup.data.session){
-     setAuthNotice('Supabase nuk ktheu sesion aktiv pas regjistrimit. Kontrollo që Confirm email të jetë OFF te projekti dipghrvabjpptxcbktqm dhe provo sërish. Nuk duhet të kërkohet klikim në Gmail.');
+     setAuthNotice('Supabase nuk ktheu sesion aktiv pas regjistrimit. Kontrollo që Confirm email të jetë OFF te projekti zkilgsdhlrwpwopqnede dhe provo sërish. Nuk duhet të kërkohet klikim në Gmail.');
      return;
     }
     authenticatedUser=signup.data.user;
