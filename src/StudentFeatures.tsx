@@ -41,11 +41,6 @@ export function AdminDashboard() {
     if(!live)return
     setNotifications(v=>[item,...v].slice(0,15));setUnread(v=>v+1)
     setStats(v=>({...v,pending:v.pending+(item.event_type==='student_registration'?1:0),messages:v.messages+(item.event_type==='student_message'?1:0)}))
-    if(typeof Notification!=='undefined'&&Notification.permission==='granted'){
-     const options={body:item.body,tag:'admin-'+item.id,icon:'/admin-icon.svg',badge:'/admin-icon.svg',data:{target:item.event_type==='student_registration'?'admin-registrations':'admin-messages'}};
-     if(serviceWorkerRef.current){serviceWorkerRef.current.showNotification('WebStudentor · '+item.title,options).catch(()=>{});}
-     else {try{const n=new Notification('WebStudentor · '+item.title,options);n.onclick=()=>{window.focus();document.getElementById(options.data.target)?.scrollIntoView({behavior:'smooth'});n.close()}}catch{}}
-    }
    }).subscribe()
   return()=>{live=false;supabase?.removeChannel(channel)}
  },[])
