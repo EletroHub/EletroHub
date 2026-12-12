@@ -104,8 +104,7 @@ export function AdminDashboard() {
  return <section className="admin-dashboard">
   <div className="admin-dashboard-heading"><div><span className="section-kicker">ADMINISTRATION / OVERVIEW</span><h2>Qendra e kontrollit</h2><p>Gjendja e platformës dhe aktivitetet e fundit në një vend.</p></div><div className="admin-dashboard-actions"><span className="admin-unread"><Bell size={15}/> {unread} të palexuara</span><button type="button" onClick={enableNotifications}><Bell size={15}/> Njoftimet: {noticeStatus}</button><button type="button" onClick={refresh}>Rifresko</button></div></div>
   <div className="admin-stat-grid">
-   <a href="#admin-registrations"><small>REGJISTRIME NË PRITJE</small><strong>{loading?'—':stats.pending}</strong><span>Shqyrto kërkesat <UserPlus size={14}/></span></a>
-   <a href="#admin-registrations"><small>STUDENTË TË APROVUAR</small><strong>{loading?'—':stats.students}</strong><span>Llogari aktive <GraduationCap size={14}/></span></a>
+   <a href="#admin-students"><small>STUDENTË TË REGJISTRUAR</small><strong>{loading?'—':stats.students}</strong><span>Llogari aktive <GraduationCap size={14}/></span></a>
    <a href="#admin-messages"><small>MESAZHE STUDENTËSH</small><strong>{loading?'—':stats.messages}</strong><span>Hap inbox-in <MessageCircle size={14}/></span></a>
    <a href="#admin-upload"><small>MATERIALE TË RUajtURA</small><strong>{loading?'—':stats.materials}</strong><span>Menaxho dokumentet <BookOpen size={14}/></span></a>
    <div><small>PROJEKTE NË ARKIV</small><strong>{loading?'—':stats.projects}</strong><span>Gjendja e koleksionit <Layers3 size={14}/></span></div>
