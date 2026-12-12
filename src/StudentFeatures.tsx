@@ -136,7 +136,8 @@ export function StudentFeatures() {
   const cleanEmail=email.trim().toLowerCase();setAuthBusy(true);setAuthNotice('');
   try{
    const signedIn=await client.auth.signInWithPassword({email:cleanEmail,password});
-   let authResult=signedIn;
+   let authenticatedUser=signedIn.data.user;
+   let authenticatedSession=signedIn.data.session;
    if(signedIn.error){
     if(/email not confirmed/i.test(signedIn.error.message)){
      throw new Error('Adresa e emailit nuk është konfirmuar ende. Hap mesazhin e konfirmimit që të kemi dërguar dhe pastaj hyr përsëri.');
@@ -159,14 +160,15 @@ export function StudentFeatures() {
      setAuthNotice('Llogaria u krijua. Kontrollo emailin dhe kliko lidhjen e konfirmimit. Pas konfirmimit, kthehu këtu dhe hyr me të njëjtin email dhe fjalëkalim.');
      return;
     }
-    authResult={data:signup.data,error:null};
+    authenticatedUser=signup.data.user;
+    authenticatedSession=signup.data.session;
    }
-   if(!authResult.data.user||!authResult.data.session)throw new Error('Nuk u krijua sesioni. Provo përsëri.');
+   if(!authenticatedUser||!authenticatedSession)throw new Error('Nuk u krijua sesioni. Provo përsëri.');
    const {error:profileError}=await client.rpc('ensure_student_profile');
    if(profileError)throw profileError;
-   const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authResult.data.user.id).single();
+   const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authenticatedUser.id).single();
    if(loadError)throw loadError;
-   setStudent(authResult.data.user);setProfile(profileData as Profile);setAuthNotice('U identifikove me sukses. Llogaria dhe profili yt ruhen në databazë.');
+   setStudent(authenticatedUser);setProfile(profileData as Profile);setAuthNotice('U identifikove me sukses. Llogaria dhe profili yt ruhen në databazë.');
    setAuthOpen(false);
   }catch(e:any){setAuthNotice(e.message||'Nuk u krye hyrja. Provo përsëri.')}
   finally{setAuthBusy(false)}
