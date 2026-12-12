@@ -150,6 +150,14 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  const [files,setFiles]=useState<File[]>([]),[description,setDescription]=useState(''),[academicYear,setAcademicYear]=useState('2026–2027'),[uploadMessage,setUploadMessage]=useState(''),[uploaded,setUploaded]=useState(0)
  const [documents,setDocuments]=useState<AdminMaterial[]>([]),[documentsLoading,setDocumentsLoading]=useState(false),[deletingId,setDeletingId]=useState<string|null>(null),[managementMessage,setManagementMessage]=useState(''),[coverDocId,setCoverDocId]=useState<string|null>(null),[coverDraft,setCoverDraft]=useState<CoverConfig>({color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'}),[coverSaving,setCoverSaving]=useState(false)
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));return()=>subscription.unsubscribe()},[])
+ useEffect(()=>{
+  if(!('serviceWorker' in navigator))return
+  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-registrations':'registrations','admin-messages':'messages'};if(map[target])setAdminTab(map[target])}
+  const onMessage=(event:MessageEvent)=>{if(event.data?.type==='ADMIN_NOTIFICATION_CLICK')chooseTab(event.data.target)}
+  navigator.serviceWorker.addEventListener('message',onMessage)
+  const target=window.location.hash.replace('#','');if(target)chooseTab(target)
+  return()=>navigator.serviceWorker.removeEventListener('message',onMessage)
+ },[])
  useEffect(()=>{if(!supabase)return;let live=true;supabase.from('study_subjects').select('id,name,semester,sort_order').eq('is_active',true).order('sort_order').then(({data,error})=>{if(!live)return;if(error){setMessage('Nuk u lexuan lëndët nga databaza: '+error.message);return}const rows=(data||[]) as StudySubject[];if(rows.length){setSubjects(rows);setSubjectId(current=>current||rows[0].id)}else setMessage('Nuk u gjet asnjë lëndë aktive në databazë.')});return()=>{live=false}},[])
  async function login(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setMessage('');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)setMessage(error.message);else if(data.user?.app_metadata?.role!=='admin'){await supabase.auth.signOut();setMessage('Kjo llogari nuk ka autorizim administratori.')}else setMessage('Hyrja u krye me sukses.');setBusy(false)}
  async function logout(){await supabase?.auth.signOut();setUser(null);setEmail('');setPassword('');setMessage('')}
