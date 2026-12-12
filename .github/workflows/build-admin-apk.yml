@@ -44,9 +44,9 @@ jobs:
             "appName": "WEBVAULT Admin",
             "webDir": "dist",
             "server": {
-              "url": "https://webvalutforstudents.netlify.app/admin-app",
+              "url": "https://webstudentor.netlify.app/admin-app",
               "cleartext": false,
-              "allowNavigation": ["webvalutforstudents.netlify.app"]
+              "allowNavigation": ["webstudentor.netlify.app"]
             }
           }
           EOF
