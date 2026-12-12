@@ -11,9 +11,10 @@ export const isSupabaseConfigured = Boolean(url && key && !key.includes('PASTE_'
 export const supabase = isSupabaseConfigured
   ? createClient(url, key, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: 'webvault-admin-auth',
       },
     })
   : null
