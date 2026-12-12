@@ -244,7 +244,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
-  {([['overview','Përmbledhje'],['registrations','Kërkesat'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload,'Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
+  {([['overview','Përmbledhje'],['registrations','Kërkesat'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
  {adminTab==='overview'&&<AdminDashboard/>}
  {adminTab==='registrations'&&<RegistrationRequests/>}
