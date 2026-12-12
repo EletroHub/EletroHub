@@ -231,3 +231,20 @@
 .admin-student-status{padding:6px 8px;border:1px solid #62454a;border-radius:4px;color:#e4a6ad;font:8px var(--mono);white-space:nowrap}
 .admin-student-status.active{border-color:#49623d;background:#1c291a;color:#b7e39c}
 @media(max-width:600px){.admin-directory-toolbar{align-items:stretch;flex-direction:column}.admin-directory-toolbar>div{justify-content:flex-start}.admin-student-list article{gap:9px}.admin-student-list small{line-height:1.5}.admin-student-status{font-size:7px}}
+
+.admin-project-list{display:flex;flex-direction:column}
+.admin-project-list article{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:15px 8px;border-top:1px solid #29343e}
+.admin-project-list article>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.admin-project-list b{font-size:12px;color:#edf2f5}
+.admin-project-list p{margin:0;color:#9ba8b4;font-size:10px;line-height:1.5}
+.admin-project-list small{font:9px var(--mono);color:#7f8e9b}
+.admin-project-list a{font-size:10px;color:var(--accent);text-decoration:none}
+.admin-project-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;flex:none;max-width:320px}
+.admin-project-actions button{padding:7px 9px;border:1px solid #42534a;border-radius:5px;background:#19261b;color:#c7e6b2;font-size:9px;cursor:pointer}
+.admin-project-actions button:disabled{opacity:.5;cursor:wait}
+.admin-project-actions .delete-document{border-color:#74404b;background:#28191e;color:#ffb9c1}
+.admin-project-status{padding:6px 8px;border:1px solid #45535e;border-radius:4px;color:#b4c0c9;font:8px var(--mono);white-space:nowrap}
+.admin-project-status.approved{border-color:#49623d;background:#1c291a;color:#b7e39c}
+.admin-project-status.pending{border-color:#79603a;background:#2a2418;color:#e5c37d}
+.admin-project-status.rejected{border-color:#74404b;background:#28191e;color:#ffb9c1}
+@media(max-width:650px){.admin-project-list article{flex-direction:column}.admin-project-actions{justify-content:flex-start;max-width:none}.admin-project-status{margin-right:auto}}
