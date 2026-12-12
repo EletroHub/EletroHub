@@ -45,3 +45,5 @@ drop trigger if exists trg_dispatch_admin_push_notification on public.admin_noti
 create trigger trg_dispatch_admin_push_notification
 after insert on public.admin_notifications
 for each row execute function public.dispatch_admin_push_notification();
+
+revoke all on function public.dispatch_admin_push_notification() from public, anon, authenticated;
