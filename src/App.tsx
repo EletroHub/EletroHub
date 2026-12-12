@@ -11,7 +11,7 @@ const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landin
 
 function Header() {
   return <header className="header">
-    <Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB<span className="brand-light">VAULT</span><i>.</i></span></Link>
+    <Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link>
     <nav><NavLink to="/">Eksploro</NavLink><a href="/#categories">Kategoritë</a><a href="/#about">Rreth nesh</a></nav>
     
   </header>
@@ -19,7 +19,7 @@ function Header() {
 function Footer() {
   return <footer id="about" className="footer">
     <div className="footer-main">
-      <div className="footer-brand"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={18}/></span><span>WEB<span className="brand-light">VAULT</span><i>.</i></span></Link><p>Një arkiv digjital për ide të mëdha.<br/>Zbulo. Mëso. Ndërto.</p></div>
+      <div className="footer-brand"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={18}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link><p>Një arkiv digjital për ide të mëdha.<br/>Zbulo. Mëso. Ndërto.</p></div>
       <div className="footer-links"><span className="footer-label">PLATFORMA</span><a href="/#categories">Koleksioni</a></div>
       <div className="footer-links"><span className="footer-label">KONCEPTI</span><span>Projekte të kuruara</span><span>Burime të hapura</span></div>
     </div>
@@ -239,7 +239,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  useEffect(()=>{if(!admin||!supabase)return;let live=true;setDocumentsLoading(true);supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,storage_path,original_file_name,created_at,cover_config').order('created_at',{ascending:false}).then(({data,error})=>{if(!live)return;if(error)setManagementMessage('Dokumentet nuk u lexuan: '+error.message);else setDocuments((data||[]) as AdminMaterial[]);setDocumentsLoading(false)});return()=>{live=false}},[admin])
  async function saveCover(){if(!supabase||!coverDocId)return;setCoverSaving(true);setManagementMessage('');const {error}=await supabase.from('study_materials').update({cover_config:coverDraft}).eq('id',coverDocId);if(error)setManagementMessage('Kopertina nuk u ruajt: '+error.message);else{setDocuments(rows=>rows.map(row=>row.id===coverDocId?{...row,cover_config:coverDraft}:row));setManagementMessage('Kopertina u ruajt me sukses.')}setCoverSaving(false)}
  async function deleteDocument(doc:AdminMaterial){if(!supabase||deletingId)return;const label=doc.original_file_name||doc.title;if(!window.confirm('A je i sigurt që dëshiron të fshish “'+label+'”? Ky veprim nuk mund të zhbëhet.'))return;setDeletingId(doc.id);setManagementMessage('');let path=doc.storage_path;if(!path&&doc.file_url){const marker='/study-materials/';const index=doc.file_url.indexOf(marker);if(index>=0)path=decodeURIComponent(doc.file_url.slice(index+marker.length).split('?')[0])}if(path){const {error:storageError}=await supabase.storage.from('study-materials').remove([path]);if(storageError){setManagementMessage('Dokumenti nuk u fshi nga Storage: '+storageError.message);setDeletingId(null);return}}const {error:dbError}=await supabase.from('study_materials').delete().eq('id',doc.id);if(dbError){setManagementMessage('Skedari u hoq nga Storage, por rekordi nuk u fshi nga databaza: '+dbError.message);setDeletingId(null);return}setDocuments(current=>current.filter(item=>item.id!==doc.id));setManagementMessage('Dokumenti “'+label+'” u fshi me sukses.');setDeletingId(null)}
- return <><main className={"detail admin-page "+(standalone?"admin-app-page":"")}>{standalone&&<div className="admin-app-topbar"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB<span className="brand-light">VAULT</span><i>.</i></span></Link><span>ADMIN CONSOLE · PRIVATE</span></div>}<div className="section-kicker">WEB STUDENT FOR ENGINEERING / CONTROL CENTER</div><h1>{standalone?"Admin Console":"Administrimi"}</h1>
+ return <><main className={"detail admin-page "+(standalone?"admin-app-page":"")}>{standalone&&<div className="admin-app-topbar"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link><span>ADMIN CONSOLE · PRIVATE</span></div>}<div className="section-kicker">WEB STUDENT FOR ENGINEERING / CONTROL CENTER</div><h1>{standalone?"Admin Console":"Administrimi"}</h1>
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <RegistrationRequests/><AdminInbox/>
