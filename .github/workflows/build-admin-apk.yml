@@ -44,7 +44,7 @@ jobs:
             "appName": "Web Student for Engineering Admin",
             "webDir": "dist",
             "server": {
-              "url": "https://vectorbaseforstudents.netlify.app/admin",
+              "url": "https://vectorbaseforstudents.netlify.app/admin-app",
               "cleartext": false,
               "allowNavigation": ["vectorbaseforstudents.netlify.app"]
             }
