@@ -15,7 +15,7 @@ function decodePushKey(value:string):Uint8Array {
 
 type AdminNotification = { id:string; event_type:'student_registration'|'student_message'; title:string; body:string; related_id:string|null; created_at:string; read_at:string|null }
 export function AdminDashboard() {
- const [stats,setStats]=useState({pending:0,students:0,messages:0,materials:0,projects:0})
+ const [stats,setStats]=useState({students:0,messages:0,materials:0,projects:0})
  const [notifications,setNotifications]=useState<AdminNotification[]>([])
  const [unread,setUnread]=useState(0)
  const [noticeStatus,setNoticeStatus]=useState(typeof Notification==='undefined'?'Nuk mbështetet':Notification.permission)
@@ -32,9 +32,9 @@ export function AdminDashboard() {
    supabase.from('projects').select('id',{count:'exact',head:true}),
    supabase.from('admin_notifications').select('*').order('created_at',{ascending:false}).limit(15)
   ])
-  const failure=[p,s,m,d,pr,n].find(x=>x.error)
+  const failure=[s,m,d,pr,n].find(x=>x.error)
   if(failure?.error){setError(failure.error.message);setLoading(false);return}
-  setStats({pending:p.count||0,students:s.count||0,messages:m.count||0,materials:d.count||0,projects:pr.count||0})
+  setStats({students:s.count||0,messages:m.count||0,materials:d.count||0,projects:pr.count||0})
   const rows=(n.data||[]) as AdminNotification[]
   setNotifications(rows);setUnread(rows.filter(x=>!x.read_at).length);setLoading(false)
  }
@@ -48,7 +48,7 @@ export function AdminDashboard() {
     const item=payload.new as AdminNotification
     if(!live)return
     setNotifications(v=>[item,...v].slice(0,15));setUnread(v=>v+1)
-    setStats(v=>({...v,pending:v.pending+(item.event_type==='student_registration'?1:0),messages:v.messages+(item.event_type==='student_message'?1:0)}))
+    setStats(v=>({...v,messages:v.messages+(item.event_type==='student_message'?1:0)}))
    }).subscribe()
   return()=>{live=false;supabase?.removeChannel(channel)}
  },[])
@@ -111,7 +111,7 @@ export function AdminDashboard() {
    <div><small>PROJEKTE NË ARKIV</small><strong>{loading?'—':stats.projects}</strong><span>Gjendja e koleksionit <Layers3 size={14}/></span></div>
   </div>
   <div className="admin-notification-panel"><div className="admin-notification-head"><div><span className="section-kicker">LIVE ACTIVITY / AUDIT TRAIL</span><h3>Qendra e njoftimeve</h3></div><button type="button" onClick={markAllRead} disabled={!unread}>Shëno të gjitha si të lexuara</button></div>
-   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions"><a href={item.event_type==='student_registration'?'#admin-registrations':'#admin-messages'}>{item.event_type==='student_registration'?'Shqyrto':'Hap mesazhet'}</a>{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
+   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions"><a href={item.event_type==='student_registration'?'#admin-students':'#admin-messages'}>{item.event_type==='student_registration'?'Shiko studentët':'Hap mesazhet'}</a>{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
   </div>{error&&<p className="notice error">{error}</p>}
  </section>
 }
