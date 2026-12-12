@@ -1,3 +1,5 @@
+create extension if not exists pg_net with schema extensions;
+
 -- WebStudentor admin Web Push dispatch.
 -- Store WEB_PUSH_WEBHOOK_SECRET in Supabase Vault before applying this migration.
 -- Set WEB_PUSH_WEBHOOK_SECRET, VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY as Edge Function secrets.
