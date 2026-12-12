@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
+// The publishable key is designed for browser use; RLS remains the security boundary.
+// Netlify/GitHub environment variables override these project defaults when provided.
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://dipghrvabjpptxcbktqm.supabase.co'
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_P3ec9bg29EBy5vQ7nsV3yQ_aqWb7Z33'
 
 export const studentSupabase = url && key && !key.includes('PASTE_')
   ? createClient(url, key, {
