@@ -4,6 +4,14 @@ import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square
 import { studentSupabase } from './lib/studentSupabase'
 import { supabase } from './lib/supabase'
 
+const WEB_PUSH_PUBLIC_KEY = 'BG6qZCGVfkO6NqgnO1bdldGZWDNlT6NofsyOBVUVxbvpQJV2WD0VTcSbKY1xZugigPTgH90YxFrTqFVIZg1gf94'
+function decodePushKey(value:string):Uint8Array {
+ const padding='='.repeat((4-value.length%4)%4)
+ const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/')
+ const raw=atob(base64)
+ return Uint8Array.from(raw,c=>c.charCodeAt(0))
+}
+
 
 type AdminNotification = { id:string; event_type:'student_registration'|'student_message'; title:string; body:string; related_id:string|null; created_at:string; read_at:string|null }
 export function AdminDashboard() {
@@ -59,11 +67,38 @@ export function AdminDashboard() {
   setNotifications(v=>v.map(x=>({...x,read_at:x.read_at||new Date().toISOString()})));setUnread(0)
  }
  async function enableNotifications(){
-  if(typeof Notification==='undefined'){setNoticeStatus('Nuk mbështetet');return}
+  if(typeof Notification==='undefined'||!('serviceWorker' in navigator)||!('PushManager' in window)){setNoticeStatus('Nuk mbështetet');return}
   const permission=await Notification.requestPermission();setNoticeStatus(permission)
-  if(permission==='granted'){
-   try{serviceWorkerRef.current=await navigator.serviceWorker.register('/admin-sw.js');await serviceWorkerRef.current.showNotification('WebStudentor · Njoftimet aktive',{body:'Njoftimet për mesazhe dhe regjistrime janë aktivizuar.',icon:'/admin-icon.svg',badge:'/admin-icon.svg'})}
-   catch{new Notification('WebStudentor · Njoftimet aktive',{body:'Njoftimet janë aktivizuar.'})}
+  if(permission!=='granted')return
+  try{
+   if(!supabase)throw new Error('Lidhja me Supabase mungon.')
+   serviceWorkerRef.current=await navigator.serviceWorker.register('/admin-sw.js')
+   const registration=await navigator.serviceWorker.ready
+   const {data:{user},error:userError}=await supabase.auth.getUser()
+   if(userError)throw userError
+   if(!user||user.app_metadata?.role!=='admin')throw new Error('Hyr me llogarinë e administratorit për të aktivizuar njoftimet.')
+   let subscription=await registration.pushManager.getSubscription()
+   if(!subscription)subscription=await registration.pushManager.subscribe({
+    userVisibleOnly:true,
+    applicationServerKey:decodePushKey(WEB_PUSH_PUBLIC_KEY) as BufferSource
+   })
+   const {error:saveError}=await supabase.from('admin_push_subscriptions').upsert({
+    admin_user_id:user.id,
+    endpoint:subscription.endpoint,
+    subscription:subscription.toJSON()
+   },{onConflict:'endpoint'})
+   if(saveError)throw saveError
+   serviceWorkerRef.current=registration
+   await registration.showNotification('WebStudentor · Njoftimet aktive',{
+    body:'Kjo pajisje u regjistrua për njoftime push.',
+    icon:'/admin-icon.svg',
+    badge:'/admin-icon.svg',
+    tag:'webstudentor-push-ready'
+   })
+   setNoticeStatus('Aktive në këtë pajisje')
+  }catch(error:any){
+   setNoticeStatus('Gabim')
+   setError(error?.message||'Nuk u regjistrua pajisja për njoftime.')
   }
  }
  return <section className="admin-dashboard">
