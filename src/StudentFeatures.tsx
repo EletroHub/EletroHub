@@ -49,14 +49,10 @@ export function RegistrationRequests() {
  async function review(row:RegistrationRequest,status:'approved'|'rejected'){
   if(!supabase)return;setBusy(row.id);setError('');
   try{
-   if(status==='approved'){
-    const {error:profileError}=await supabase.from('student_profiles').upsert({user_id:row.auth_user_id,email:row.email,full_name:row.full_name,branch:row.branch,study_year:row.study_year,approved:true,approval_updated_at:new Date().toISOString()},{onConflict:'user_id'});
-    if(profileError)throw profileError;
-   }
-   const {error:updateError}=await supabase.from('student_registration_requests').update({status,reviewed_at:new Date().toISOString()}).eq('id',row.id);
-   if(updateError)throw updateError;
+   const {error:reviewError}=await supabase.rpc('review_student_registration',{p_request_id:row.id,p_status:status});
+   if(reviewError)throw reviewError;
    setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));
-  }catch(e:any){setError(e.message||'Nuk u ruajt vendimi.')}finally{setBusy(null)}
+  }catch(e:any){setError(e.message||'Nuk u ruajt vendimi.');await load()}finally{setBusy(null)}
  }
  return <section className="admin-inbox admin-registrations"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT ACCOUNTS / APPROVAL</span><h2>Kërkesat për regjistrim</h2><p>Shiko të dhënat e studentëve dhe prano ose refuzo profilet.</p></div><div className="admin-inbox-tools"><button type="button" onClick={()=>setFilter(v=>v==='pending'?'all':'pending')}>{filter==='pending'?'Shfaq të gjitha':'Vetëm në pritje'}</button><button type="button" onClick={load}>Rifresko</button></div></div><div className="admin-registration-list">{rows.length?rows.map(row=><article className="admin-document-row" key={row.id}><div className="admin-document-info"><b>{row.full_name}</b><span>{row.email}</span><small>{row.branch} · Viti {row.study_year} · {new Date(row.created_at).toLocaleString('sq-AL')}</small><small>Statusi: {row.status==='pending'?'Në pritje':row.status==='approved'?'Pranuar':'Refuzuar'}</small></div>{row.status==='pending'&&<div className="admin-document-actions"><button type="button" disabled={!!busy} onClick={()=>review(row,'approved')}>{busy===row.id?'Duke ruajtur…':'Prano'}</button><button type="button" className="delete-document" disabled={!!busy} onClick={()=>review(row,'rejected')}>Refuzo</button></div>}</article>):<p className="study-empty small">Nuk ka kërkesa në këtë kategori.</p>}</div>{error&&<p className="notice error">{error}</p>}</section>
 }
