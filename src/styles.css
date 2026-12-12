@@ -248,3 +248,32 @@
 .admin-project-status.pending{border-color:#79603a;background:#2a2418;color:#e5c37d}
 .admin-project-status.rejected{border-color:#74404b;background:#28191e;color:#ffb9c1}
 @media(max-width:650px){.admin-project-list article{flex-direction:column}.admin-project-actions{justify-content:flex-start;max-width:none}.admin-project-status{margin-right:auto}}
+
+
+/* Compact admin navigation and focused chat workspace */
+.admin-section-nav{position:sticky;top:8px;z-index:20;display:flex;gap:7px;overflow-x:auto;padding:10px;margin:18px 0 22px;border:1px solid #303e49;border-radius:10px;background:#0b1219ed;backdrop-filter:blur(14px);scrollbar-width:thin}
+.admin-section-nav button{flex:0 0 auto;padding:10px 13px;border:1px solid #35424d;border-radius:7px;background:#141e27;color:#b7c3ce;font-size:11px;white-space:nowrap;cursor:pointer}
+.admin-section-nav button.active{background:#24351e;border-color:#728e5d;color:#c5eda8}
+.admin-inbox{margin-top:12px}
+.admin-inbox-head{margin-bottom:16px}
+.admin-inbox-layout{grid-template-columns:minmax(210px,.62fr) 1.38fr;min-height:480px}
+.admin-inbox-layout aside{max-height:560px;background:#0c141c}
+.admin-inbox-layout aside button{padding:15px 13px;transition:background .15s,border-color .15s}
+.admin-inbox-layout aside button:hover{background:#17232d}
+.admin-inbox-layout aside button.active{background:#1d2b20;border-left:3px solid var(--accent);padding-left:10px}
+.admin-inbox-thread{min-height:480px;background:#0d151d}
+.admin-thread-messages{height:420px;min-height:320px;flex:1 1 auto;scroll-behavior:smooth}
+.admin-thread-messages .chat-message{max-width:min(82%,520px);padding:11px 14px}
+.admin-reply{position:sticky;bottom:0}
+.admin-inbox-layout aside button b{font-size:12px}
+.admin-inbox-layout aside button span{line-height:1.5}
+@media(max-width:700px){
+ .admin-section-nav{top:0;margin:12px -2px 16px;padding:8px;border-radius:8px}
+ .admin-section-nav button{padding:9px 11px;font-size:10px}
+ .admin-inbox-layout{grid-template-columns:1fr;min-height:0}
+ .admin-inbox-layout aside{max-height:165px;display:flex;overflow-x:auto;overflow-y:hidden}
+ .admin-inbox-layout aside button{min-width:190px;max-width:230px;border-right:1px solid #29333d;border-bottom:0}
+ .admin-inbox-layout aside button.active{border-left:0;border-bottom:3px solid var(--accent);padding-left:13px}
+ .admin-inbox-thread{min-height:400px}
+ .admin-thread-messages{height:340px;min-height:260px}
+}
