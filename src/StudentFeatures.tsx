@@ -40,6 +40,27 @@ export function StudentFeatures() {
  </>
 }
 
+
+type RegistrationRequest = { id:string; auth_user_id:string; email:string; full_name:string; branch:string; study_year:number; status:'pending'|'approved'|'rejected'; created_at:string }
+export function RegistrationRequests() {
+ const [rows,setRows]=useState<RegistrationRequest[]>([]),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState(''),[filter,setFilter]=useState<'pending'|'all'>('pending')
+ async function load(){if(!supabase)return;const q=supabase.from('student_registration_requests').select('*').order('created_at',{ascending:false});const {data,error}=await (filter==='pending'?q.eq('status','pending'):q);if(error)setError(error.message);else setRows((data||[]) as RegistrationRequest[])}
+ useEffect(()=>{load()},[filter])
+ async function review(row:RegistrationRequest,status:'approved'|'rejected'){
+  if(!supabase)return;setBusy(row.id);setError('');
+  try{
+   if(status==='approved'){
+    const {error:profileError}=await supabase.from('student_profiles').upsert({user_id:row.auth_user_id,email:row.email,full_name:row.full_name,branch:row.branch,study_year:row.study_year,approved:true,approval_updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    if(profileError)throw profileError;
+   }
+   const {error:updateError}=await supabase.from('student_registration_requests').update({status,reviewed_at:new Date().toISOString()}).eq('id',row.id);
+   if(updateError)throw updateError;
+   setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));
+  }catch(e:any){setError(e.message||'Nuk u ruajt vendimi.')}finally{setBusy(null)}
+ }
+ return <section className="admin-inbox admin-registrations"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT ACCOUNTS / APPROVAL</span><h2>Kërkesat për regjistrim</h2><p>Shiko të dhënat e studentëve dhe prano ose refuzo profilet.</p></div><div className="admin-inbox-tools"><button type="button" onClick={()=>setFilter(v=>v==='pending'?'all':'pending')}>{filter==='pending'?'Shfaq të gjitha':'Vetëm në pritje'}</button><button type="button" onClick={load}>Rifresko</button></div></div><div className="admin-registration-list">{rows.length?rows.map(row=><article className="admin-document-row" key={row.id}><div className="admin-document-info"><b>{row.full_name}</b><span>{row.email}</span><small>{row.branch} · Viti {row.study_year} · {new Date(row.created_at).toLocaleString('sq-AL')}</small><small>Statusi: {row.status==='pending'?'Në pritje':row.status==='approved'?'Pranuar':'Refuzuar'}</small></div>{row.status==='pending'&&<div className="admin-document-actions"><button type="button" disabled={!!busy} onClick={()=>review(row,'approved')}>{busy===row.id?'Duke ruajtur…':'Prano'}</button><button type="button" className="delete-document" disabled={!!busy} onClick={()=>review(row,'rejected')}>Refuzo</button></div>}</article>):<p className="study-empty small">Nuk ka kërkesa në këtë kategori.</p>}</div>{error&&<p className="notice error">{error}</p>}</section>
+}
+
 export function AdminInbox() {
  const [conversations,setConversations]=useState<Conversation[]>([]),[selected,setSelected]=useState<string|null>(null),[messages,setMessages]=useState<ChatMessage[]>([]),[reply,setReply]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notificationStatus,setNotificationStatus]=useState(typeof Notification==='undefined'?'Nuk mbështetet':Notification.permission),[newMessageAlert,setNewMessageAlert]=useState('')
  useEffect(()=>{const client=supabase;if(!client)return;let live=true;const load=async()=>{const {data,error}=await client.from('chat_conversations').select('id,full_name,branch,study_year,is_guest,user_id,updated_at').eq('is_guest',false).order('updated_at',{ascending:false});if(!live)return;if(error)setError(error.message);else setConversations((data||[]) as Conversation[]);setLoading(false)};load();const channel=client.channel('admin-chat-inbox').on('postgres_changes',{event:'*',schema:'public',table:'chat_conversations'},load).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},payload=>{const m=payload.new as ChatMessage;if(m.conversation_id===selected)setMessages(v=>v.some(x=>x.id===m.id)?v:[...v,m]);if(m.sender_role!=='admin'){setNewMessageAlert('Mesazh i ri nga një student.');if(typeof Notification!=='undefined'&&Notification.permission==='granted'){const body='Ke marrë një mesazh të ri nga një student.';try{const notice=new Notification('WEBSTUDENTOR · Mesazh i ri',{body,icon:'/admin-icon.svg',tag:'student-message-'+m.id});notice.onclick=()=>{window.focus();notice.close()}}catch(notificationError){if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(reg=>reg?.showNotification('WEBSTUDENTOR · Mesazh i ri',{body,icon:'/admin-icon.svg',tag:'student-message-'+m.id})).catch(()=>{})}}}}load()}).subscribe();return()=>{live=false;client.removeChannel(channel)}},[selected])
