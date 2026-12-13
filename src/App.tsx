@@ -167,6 +167,7 @@ function Detail() {
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
  const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
+ const openAdminMessages=(conversationId?:string)=>{window.location.hash='admin-messages'+(conversationId?'?conversation='+encodeURIComponent(conversationId):'');setAdminTab('messages')}
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [subjectDraftName,setSubjectDraftName]=useState(''),[subjectDraftBranch,setSubjectDraftBranch]=useState('Inxhinieri Elektronike'),[subjectDraftYear,setSubjectDraftYear]=useState('1'),[subjectDraftSemester,setSubjectDraftSemester]=useState('1'),[subjectMessage,setSubjectMessage]=useState(''),[subjectBusy,setSubjectBusy]=useState(false)
  const [files,setFiles]=useState<File[]>([]),[description,setDescription]=useState(''),[academicYear,setAcademicYear]=useState('2026–2027'),[uploadMessage,setUploadMessage]=useState(''),[uploaded,setUploaded]=useState(0)
@@ -277,7 +278,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
   {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
- {adminTab==='overview'&&<AdminDashboard/>}
+ {adminTab==='overview'&&<AdminDashboard onOpenMessages={openAdminMessages}/ >}
  {adminTab==='students'&&<StudentDirectory/>}\n 
  {adminTab==='projects'&&<ProjectManagement/>}
  {adminTab==='messages'&&<AdminInbox/>}
