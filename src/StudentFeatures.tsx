@@ -219,28 +219,51 @@ export function StudentFeatures() {
 }
 
 
-type AdminProject = { id:string; title:string; description:string|null; status:'pending'|'approved'|'rejected'|'archived'; repository_url:string|null; stars:number; forks:number; created_at:string }
+type AdminProject = { id:string; title:string; description:string|null; status:'pending'|'approved'|'rejected'|'archived'; repository_url:string|null; thumbnail_url:string|null; stars:number; forks:number; created_at:string }
 export function ProjectManagement() {
  const [rows,setRows]=useState<AdminProject[]>([]),[filter,setFilter]=useState<'all'|'pending'|'approved'|'rejected'|'archived'>('all'),[query,setQuery]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState('')
  const [showCreate,setShowCreate]=useState(false),[creating,setCreating]=useState(false)
- const [draft,setDraft]=useState({title:'',description:'',repository_url:'',demo_url:'',documentation_url:'',thumbnail_url:''})
- const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('projects').select('id,title,description,status,repository_url,stars,forks,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else{setRows((data||[]) as AdminProject[]);setError('')}setLoading(false)}
+ const [coverFile,setCoverFile]=useState<File|null>(null),[coverPreview,setCoverPreview]=useState('')
+ const [draft,setDraft]=useState({title:'',description:'',repository_url:'',demo_url:'',documentation_url:''})
+ useEffect(()=>{if(!coverFile){setCoverPreview('');return}const url=URL.createObjectURL(coverFile);setCoverPreview(url);return()=>URL.revokeObjectURL(url)},[coverFile])
+ const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('projects').select('id,title,description,status,repository_url,thumbnail_url,stars,forks,created_at').order('created_at',{ascending:false});if(error)setError(error.message);else{setRows((data||[]) as AdminProject[]);setError('')}setLoading(false)}
  useEffect(()=>{load();if(!supabase)return;const channel=supabase.channel('admin-project-management').on('postgres_changes',{event:'*',schema:'public',table:'projects'},()=>{load()}).subscribe();return()=>{supabase?.removeChannel(channel)}},[])
  async function changeStatus(row:AdminProject,status:AdminProject['status']){if(!supabase)return;setBusy(row.id);const {error}=await supabase.from('projects').update({status,published_at:status==='approved'?new Date().toISOString():null}).eq('id',row.id);if(error)setError(error.message);else setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));setBusy(null)}
+ async function uploadProjectCover(file:File,projectId:string){
+  if(!supabase)throw new Error('Lidhja me databazën mungon.');
+  if(!file.type.startsWith('image/'))throw new Error('Zgjidh një fotografi JPG, PNG ose WebP.');
+  if(file.size>10*1024*1024)throw new Error('Kopertina duhet të jetë maksimumi 10 MB.');
+  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const path='project-covers/'+projectId+'/'+crypto.randomUUID()+'.'+ext;
+  const {error}=await supabase.storage.from('study-materials').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+  if(error)throw error;
+  return {path,url:supabase.storage.from('study-materials').getPublicUrl(path).data.publicUrl};
+ }
  async function createProject(e:FormEvent){
   e.preventDefault();if(!supabase||!draft.title.trim())return;
+  if(!coverFile){setError('Zgjidh një fotografi për kopertinën e projektit.');return}
   setCreating(true);setError('');
   const slug=draft.title.trim().toLocaleLowerCase('sq').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now().toString(36);
-  const {error}=await supabase.from('projects').insert({title:draft.title.trim(),slug,description:draft.description.trim()||null,repository_url:draft.repository_url.trim()||null,demo_url:draft.demo_url.trim()||null,documentation_url:draft.documentation_url.trim()||null,thumbnail_url:draft.thumbnail_url.trim()||null,status:'approved',published_at:new Date().toISOString()});
+  const {data,error}=await supabase.from('projects').insert({title:draft.title.trim(),slug,description:draft.description.trim()||null,repository_url:draft.repository_url.trim()||null,demo_url:draft.demo_url.trim()||null,documentation_url:draft.documentation_url.trim()||null,status:'approved',published_at:new Date().toISOString()}).select('id').single();
   if(error)setError('Projekti nuk u publikua: '+error.message);
-  else{setDraft({title:'',description:'',repository_url:'',demo_url:'',documentation_url:'',thumbnail_url:''});setShowCreate(false);await load()}
+  else{
+   try{const cover=await uploadProjectCover(coverFile,data.id);const {error:coverError}=await supabase.from('projects').update({thumbnail_url:cover.url}).eq('id',data.id);if(coverError)throw coverError}
+   catch(err:any){setError('Projekti u krijua, por kopertina nuk u ruajt: '+(err.message||'Gabim ngarkimi.'));setCreating(false);await load();return}
+   setDraft({title:'',description:'',repository_url:'',demo_url:'',documentation_url:''});setCoverFile(null);setShowCreate(false);await load()
+  }
   setCreating(false);
+ }
+ async function replaceProjectCover(row:AdminProject,file:File){
+  if(!supabase)return;setBusy(row.id);setError('');
+  try{const cover=await uploadProjectCover(file,row.id);const {error}=await supabase.from('projects').update({thumbnail_url:cover.url}).eq('id',row.id);if(error)throw error;setRows(v=>v.map(x=>x.id===row.id?{...x,thumbnail_url:cover.url}:x))}
+  catch(err:any){setError('Kopertina nuk u ndryshua: '+(err.message||'Gabim ngarkimi.'))}
+  finally{setBusy(null)}
  }
  async function deleteProject(row:AdminProject){
   if(!supabase||busy)return;
   if(!window.confirm('Ta fshijmë përgjithmonë projektin “'+row.title+'”? Ky veprim nuk mund të zhbëhet.'))return;
   setBusy(row.id);const {error}=await supabase.from('projects').delete().eq('id',row.id);
-  if(error)setError('Projekti nuk u fshi: '+error.message);else setRows(v=>v.filter(x=>x.id!==row.id));
+  if(error)setError('Projekti nuk u fshi: '+error.message);else{const match=row.thumbnail_url?.match(/\/storage\/v1\/object\/public\/study-materials\/(project-covers%2F[^?]+|project-covers\/[^?]+)/);if(match){const path=decodeURIComponent(match[1]);const {error:storageError}=await supabase.storage.from('study-materials').remove([path]);if(storageError)setError('Projekti u fshi, por skedari i kopertinës nuk u hoq: '+storageError.message)}setRows(v=>v.filter(x=>x.id!==row.id))}
   setBusy(null);
  }
  const shown=rows.filter(r=>(filter==='all'||r.status===filter)&&[r.title,r.description||'',r.repository_url||''].join(' ').toLowerCase().includes(query.toLowerCase()))
@@ -252,11 +275,11 @@ export function ProjectManagement() {
    <label>Repository URL<input type="url" value={draft.repository_url} onChange={e=>setDraft(v=>({...v,repository_url:e.target.value}))} placeholder="https://github.com/…"/></label>
    <label>Demo URL<input type="url" value={draft.demo_url} onChange={e=>setDraft(v=>({...v,demo_url:e.target.value}))} placeholder="https://…"/></label>
    <label>Dokumentacioni<input type="url" value={draft.documentation_url} onChange={e=>setDraft(v=>({...v,documentation_url:e.target.value}))} placeholder="https://…"/></label>
-   <label>Kopertina / imazhi<input type="url" value={draft.thumbnail_url} onChange={e=>setDraft(v=>({...v,thumbnail_url:e.target.value}))} placeholder="https://…"/></label>
+   <label className="admin-project-wide">Fotografia e kopertinës<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setCoverFile(e.target.files?.[0]||null)} required/><small>Ngarko foton tënde JPG, PNG ose WebP · maksimumi 10 MB. Nuk gjenerohet nga AI.</small></label>{coverPreview&&<div className="admin-cover-preview"><img src={coverPreview} alt="Parapamje e kopertinës së projektit"/></div>}
    <button type="submit" disabled={creating}>{creating?'Duke publikuar…':'Publiko projektin'}</button>
   </form>}
   <div className="admin-directory-toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projektin…"/><div><button className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>Të gjitha</button><button className={filter==='pending'?'active':''} onClick={()=>setFilter('pending')}>Në pritje</button><button className={filter==='approved'?'active':''} onClick={()=>setFilter('approved')}>Publikuara</button><button className={filter==='rejected'?'active':''} onClick={()=>setFilter('rejected')}>Refuzuara</button><button className={filter==='archived'?'active':''} onClick={()=>setFilter('archived')}>Arkivuara</button></div></div>
-  {loading?<p className="study-empty small">Po ngarkohen projektet…</p>:shown.length?<div className="admin-project-list">{shown.map(row=><article key={row.id}><div><b>{row.title}</b><p>{row.description||'Pa përshkrim'}</p><small>{row.stars} yje · {row.forks} forks · {new Date(row.created_at).toLocaleDateString('sq-AL')}</small>{row.repository_url&&<a href={row.repository_url} target="_blank" rel="noreferrer">Hap repository-n ↗</a>}</div><div className="admin-project-actions"><span className={'admin-project-status '+row.status}>{row.status==='approved'?'PUBLIKUAR':row.status==='pending'?'NË PRITJE':row.status==='rejected'?'REFUZUAR':'ARKIVUAR'}</span>{row.status!=='approved'&&<button disabled={!!busy} onClick={()=>changeStatus(row,'approved')}>{busy===row.id?'…':'Aprovo'}</button><button className="delete-document" disabled={!!busy} onClick={()=>deleteProject(row)}>{busy===row.id?'Duke fshirë…':'Fshi'}</button>}{row.status!=='rejected'&&<button className="delete-document" disabled={!!busy} onClick={()=>changeStatus(row,'rejected')}>Refuzo</button>}{row.status!=='archived'&&<button disabled={!!busy} onClick={()=>changeStatus(row,'archived')}>Arkivo</button>}</div></article>)}</div>:<p className="study-empty small">Nuk ka projekte në këtë kategori.</p>}
+  {loading?<p className="study-empty small">Po ngarkohen projektet…</p>:shown.length?<div className="admin-project-list">{shown.map(row=><article key={row.id}><div className="admin-project-row-main">{row.thumbnail_url&&<img className="admin-project-thumb" src={row.thumbnail_url} alt={'Kopertina: '+row.title}/>}<div><b>{row.title}</b><p>{row.description||'Pa përshkrim'}</p><small>{row.stars} yje · {row.forks} forks · {new Date(row.created_at).toLocaleDateString('sq-AL')}</small>{row.repository_url&&<a href={row.repository_url} target="_blank" rel="noreferrer">Hap repository-n ↗</a>}</div></div><div className="admin-project-actions"><label className="admin-cover-change">Ndrysho foton<input type="file" accept="image/png,image/jpeg,image/webp" disabled={!!busy} onChange={e=>{const file=e.target.files?.[0];if(file)void replaceProjectCover(row,file);e.currentTarget.value=''}}/></label><span className={'admin-project-status '+row.status}>{row.status==='approved'?'PUBLIKUAR':row.status==='pending'?'NË PRITJE':row.status==='rejected'?'REFUZUAR':'ARKIVUAR'}</span>{row.status!=='approved'&&<button disabled={!!busy} onClick={()=>changeStatus(row,'approved')}>{busy===row.id?'…':'Aprovo'}</button><button className="delete-document" disabled={!!busy} onClick={()=>deleteProject(row)}>{busy===row.id?'Duke fshirë…':'Fshi'}</button>}{row.status!=='rejected'&&<button className="delete-document" disabled={!!busy} onClick={()=>changeStatus(row,'rejected')}>Refuzo</button>}{row.status!=='archived'&&<button disabled={!!busy} onClick={()=>changeStatus(row,'archived')}>Arkivo</button>}</div></article>)}</div>:<p className="study-empty small">Nuk ka projekte në këtë kategori.</p>}
   {error&&<p className="notice error">{error}</p>}
  </section>
 }
