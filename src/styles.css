@@ -354,3 +354,25 @@
 .admin-page .admin-section-nav button.active{background:linear-gradient(120deg,#087fa9,#176b9a);border-color:#24b4e5;color:#fff}
 .admin-page .admin-dashboard-actions button{background:#087fa9;color:#fff;border:1px solid #24b4e5;border-radius:9px;padding:10px 13px;font-weight:700}
 @media(max-width:700px){.admin-inbox.has-selected .admin-inbox-layout aside{display:none}.admin-inbox.has-selected .admin-inbox-thread{display:flex;flex-direction:column;min-height:calc(100dvh - 230px)}.admin-inbox.has-selected .admin-back-to-inbox{display:inline-flex;align-items:center}.admin-inbox.has-selected .admin-thread-messages{height:auto;min-height:300px;max-height:calc(100dvh - 390px);flex:1 1 auto}.admin-inbox .admin-inbox-layout aside button{min-width:0;max-width:none;width:100%}}
+
+
+/* Student registration and program-aware study library */
+.student-auth-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 18px}
+.student-auth-modes button{padding:10px 12px;border:1px solid #354454;border-radius:7px;background:#121d29;color:#aebdcb;font-weight:700;cursor:pointer}
+.student-auth-modes button.active{background:#0e829f;border-color:#35c4e5;color:#fff}
+.student-modal{max-height:calc(100dvh - 32px);overflow-y:auto}
+.student-modal label select{display:block;width:100%;margin-top:7px;padding:12px;background:#090f15;border:1px solid #35404a;border-radius:6px;color:#edf2f6;color-scheme:dark}
+.student-modal label select:focus{outline:2px solid #35b8d9;outline-offset:1px}
+.student-greeting{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.student-greeting small{display:block;flex-basis:100%;margin-left:24px;color:#9bb0c2;font-size:10px;line-height:1.5}
+.admin-add-subject{margin:22px 0;padding:22px;border:1px solid #35475a;border-radius:11px;background:#142234;color:#eef5fc}
+.admin-add-subject h2{margin:8px 0;font:600 22px var(--display)}
+.admin-add-subject p{color:#b3c4d5;font-size:12px;line-height:1.6}
+.admin-add-subject .admin-fields{margin-top:15px}
+.admin-add-subject>button{margin-top:15px;padding:11px 16px;border:1px solid #25b5df;border-radius:8px;background:#087fa9;color:#fff;font-weight:800;cursor:pointer}
+.admin-add-subject>button:disabled{opacity:.5;cursor:wait}
+.admin-add-subject .notice{margin-top:12px}
+.admin-inbox-layout aside button small{display:block;margin-top:5px;overflow-wrap:anywhere}
+.admin-inbox .admin-thread-top>div{display:flex;flex-direction:column;gap:5px}
+.admin-inbox .admin-thread-top small{color:#b7c9d8;font-size:10px;line-height:1.5}
+@media(max-width:600px){.admin-add-subject{padding:16px}.student-modal{width:min(100% - 24px,460px)}}
