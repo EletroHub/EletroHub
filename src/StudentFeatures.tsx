@@ -79,7 +79,7 @@ export function AdminDashboard() {
     const permission=await PushNotifications.requestPermissions()
     if(permission.receive!=='granted'){setNoticeStatus('Leja u refuzua');return}
     await PushNotifications.addListener('registration',async token=>{
-     const {error:saveError}=await supabase.from('admin_push_subscriptions').upsert({
+     const {error:saveError}=await adminSupabase.from('admin_push_subscriptions').upsert({
       admin_user_id:user.id,
       endpoint:'fcm:'+token.value,
       subscription:{type:'fcm',token:token.value,platform:'android'}
