@@ -18,12 +18,16 @@ self.addEventListener('push',event=>{
 
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const target=event.notification.data?.target||'admin-messages';
+ const data=event.notification.data||{};
+ const target=data.target||'admin-messages';
+ const conversation=data.conversationId?'?conversation='+encodeURIComponent(data.conversationId):'';
+ const url='/admin-app#'+target+conversation;
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const client of windows){
-   if('focus' in client){await client.focus();client.postMessage({type:'ADMIN_NOTIFICATION_CLICK',target});return;}
+   if('navigate' in client)await client.navigate(url);
+   if('focus' in client){await client.focus();client.postMessage({type:'ADMIN_NOTIFICATION_CLICK',target,conversationId:data.conversationId||null});return;}
   }
-  if(self.clients.openWindow)await self.clients.openWindow('/#'+target);
+  if(self.clients.openWindow)await self.clients.openWindow(url);
  })());
 });
