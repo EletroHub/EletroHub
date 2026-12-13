@@ -153,10 +153,10 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setUser(s?.user||null));return()=>subscription.unsubscribe()},[])
  useEffect(()=>{
   if(!('serviceWorker' in navigator))return
-  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-students':'students','admin-messages':'messages'};if(map[target])setAdminTab(map[target])}
-  const onMessage=(event:MessageEvent)=>{if(event.data?.type==='ADMIN_NOTIFICATION_CLICK')chooseTab(event.data.target)}
+  const chooseTab=(target:string)=>{const map:Record<string,typeof adminTab>={'admin-students':'students','admin-messages':'messages','admin-registrations':'students'};if(map[target])setAdminTab(map[target])}
+  const onMessage=(event:MessageEvent)=>{if(event.data?.type==='ADMIN_NOTIFICATION_CLICK'){chooseTab(event.data.target);if(event.data.conversationId)window.location.hash='admin-messages?conversation='+encodeURIComponent(event.data.conversationId)}}
   navigator.serviceWorker.addEventListener('message',onMessage)
-  const target=window.location.hash.replace('#','');if(target)chooseTab(target)
+  const hash=window.location.hash.replace(/^#/,'');if(hash)chooseTab(hash.split('?')[0])
   return()=>navigator.serviceWorker.removeEventListener('message',onMessage)
  },[])
  useEffect(()=>{if(!supabase)return;let live=true;supabase.from('study_subjects').select('id,name,semester,sort_order').eq('is_active',true).order('sort_order').then(({data,error})=>{if(!live)return;if(error){setMessage('Nuk u lexuan lëndët nga databaza: '+error.message);return}const rows=(data||[]) as StudySubject[];if(rows.length){setSubjects(rows);setSubjectId(current=>current||rows[0].id)}else setMessage('Nuk u gjet asnjë lëndë aktive në databazë.')});return()=>{live=false}},[])
