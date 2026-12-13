@@ -331,3 +331,26 @@
 .admin-inbox-layout aside button:focus-visible,.admin-inbox button:focus-visible,.admin-page button:focus-visible{outline:3px solid #55c8ff;outline-offset:2px}
 .admin-inbox-layout{gap:16px}
 @media(max-width:720px){.admin-inbox-layout{grid-template-columns:1fr}.admin-inbox-layout aside{max-height:240px;overflow:auto}.admin-inbox-thread{min-height:420px}}
+
+
+/* Admin inbox: open a conversation immediately and make the mobile flow obvious */
+.admin-inbox .admin-inbox-layout{align-items:stretch}
+.admin-inbox .admin-inbox-layout aside button{text-align:left;text-decoration:none!important;border-bottom:1px solid #31465b}
+.admin-inbox .admin-inbox-layout aside button b,.admin-inbox .admin-inbox-layout aside button span,.admin-inbox .admin-inbox-layout aside button small{text-decoration:none!important}
+.admin-inbox .admin-thread-top{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #344b61;background:#142438;color:#fff}
+.admin-inbox .admin-thread-top strong{font-size:13px;color:#fff}
+.admin-inbox .admin-back-to-inbox{display:none;border:1px solid #3b6585;border-radius:8px;background:#173b55;color:#eaf7ff;padding:9px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.admin-inbox .admin-thread-empty{padding:24px;color:#c2d0df}
+.admin-inbox .admin-thread-messages{scroll-margin-top:16px}
+.admin-inbox .chat-message p,.admin-inbox .chat-message small{text-decoration:none!important}
+.admin-inbox a,.admin-inbox a:visited,.admin-inbox a:hover,.admin-page a,.admin-page a:visited,.admin-page a:hover{text-decoration:none!important;text-decoration-line:none!important;border-bottom:0!important}
+.admin-inbox button,.admin-page button{text-decoration:none!important}
+.admin-page .admin-notification-list article{background:#172a40;border:1px solid #3b5875;color:#f3f8ff}
+.admin-page .admin-notification-list article b{color:#fff}
+.admin-page .admin-notification-list article p{color:#d0deeb}
+.admin-page .admin-notification-list article small{color:#a8c0d5}
+.admin-page .admin-notification-actions a{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border-radius:8px;background:#087fa9;color:#fff!important;border:1px solid #24b4e5;font-weight:800}
+.admin-page .admin-notification-actions button{padding:9px 12px;border-radius:8px;background:#245d4e;color:#eafff6;border:1px solid #45a889}
+.admin-page .admin-section-nav button.active{background:linear-gradient(120deg,#087fa9,#176b9a);border-color:#24b4e5;color:#fff}
+.admin-page .admin-dashboard-actions button{background:#087fa9;color:#fff;border:1px solid #24b4e5;border-radius:9px;padding:10px 13px;font-weight:700}
+@media(max-width:700px){.admin-inbox.has-selected .admin-inbox-layout aside{display:none}.admin-inbox.has-selected .admin-inbox-thread{display:flex;flex-direction:column;min-height:calc(100dvh - 230px)}.admin-inbox.has-selected .admin-back-to-inbox{display:inline-flex;align-items:center}.admin-inbox.has-selected .admin-thread-messages{height:auto;min-height:300px;max-height:calc(100dvh - 390px);flex:1 1 auto}.admin-inbox .admin-inbox-layout aside button{min-width:0;max-width:none;width:100%}}
