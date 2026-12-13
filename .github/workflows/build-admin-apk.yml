@@ -30,7 +30,7 @@ jobs:
       - name: Install web dependencies and Capacitor
         run: |
           npm install
-          npm install @capacitor/core@^7 @capacitor/android@^7
+          npm install @capacitor/core@^7 @capacitor/android@^7 @capacitor/push-notifications@^7
           npm install --save-dev @capacitor/cli@^7
 
       - name: Build web app
@@ -52,6 +52,21 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
+          mkdir -p android/app
+          cp firebase/google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('android/build.gradle')
+          text = root.read_text()
+          if 'com.google.gms:google-services' not in text:
+              text = text.replace('dependencies {', "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+          root.write_text(text)
+          app = Path('android/app/build.gradle')
+          text = app.read_text()
+          if "com.google.gms.google-services" not in text:
+              text += "\\napply plugin: 'com.google.gms.google-services'\\n"
+          app.write_text(text)
+          PY
 
       - name: Build APK
         run: |
