@@ -12,7 +12,7 @@ self.addEventListener('push',event=>{
   badge:'/admin-icon.svg',
   tag:payload.tag||'vectorbase-'+Date.now(),
   renotify:true,
-  data:{target:payload.target||'admin-messages',url:payload.url||'/#admin-messages'}
+  data:{target:payload.target||'admin-messages',conversationId:payload.conversationId||null,url:payload.url||('/admin-app#'+(payload.target||'admin-messages')+(payload.conversationId?'?conversation='+encodeURIComponent(payload.conversationId):''))}
  }));
 });
 
