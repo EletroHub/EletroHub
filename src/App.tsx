@@ -278,7 +278,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
   {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
- {adminTab==='overview'&&<AdminDashboard onOpenMessages={openAdminMessages}/ >}
+ {adminTab==='overview'&&<AdminDashboard onOpenMessages={openAdminMessages} />}
  {adminTab==='students'&&<StudentDirectory/>}\n 
  {adminTab==='projects'&&<ProjectManagement/>}
  {adminTab==='messages'&&<AdminInbox/>}
