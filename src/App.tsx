@@ -71,6 +71,7 @@ function StudyLibrary() {
     let live=true
     const sync=async(user:any)=>{
       if(!user){if(live)setProfile(null);return}
+      await client.rpc('ensure_student_profile')
       const {data,error}=await client.from('student_profiles').select('full_name,branch,study_year').eq('user_id',user.id).maybeSingle()
       if(live)setProfile(error||!data?null:data)
     }
