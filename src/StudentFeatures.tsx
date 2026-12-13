@@ -16,7 +16,7 @@ function decodePushKey(value:string):Uint8Array {
 
 
 type AdminNotification = { id:string; event_type:'student_registration'|'student_message'; title:string; body:string; related_id:string|null; created_at:string; read_at:string|null }
-export function AdminDashboard() {
+export function AdminDashboard({onOpenMessages}:{onOpenMessages:(conversationId?:string)=>void}) {
  const [stats,setStats]=useState({students:0,messages:0,materials:0,projects:0})
  const [notifications,setNotifications]=useState<AdminNotification[]>([])
  const [unread,setUnread]=useState(0)
@@ -137,13 +137,13 @@ export function AdminDashboard() {
   <div className="admin-dashboard-heading"><div><span className="section-kicker">ADMINISTRATION / OVERVIEW</span><h2>Qendra e kontrollit</h2><p>Gjendja e platformës dhe aktivitetet e fundit në një vend.</p></div><div className="admin-dashboard-actions"><span className="admin-unread"><Bell size={15}/> {unread} të palexuara</span><button type="button" onClick={enableNotifications}><Bell size={15}/> Njoftimet: {noticeStatus}</button><button type="button" onClick={refresh}>Rifresko</button></div></div>
   <div className="admin-stat-grid">
    <a href="#admin-students"><small>STUDENTË TË REGJISTRUAR</small><strong>{loading?'—':stats.students}</strong><span>Llogari aktive <GraduationCap size={14}/></span></a>
-   <a href="#admin-messages"><small>MESAZHE STUDENTËSH</small><strong>{loading?'—':stats.messages}</strong><span>Hap inbox-in <MessageCircle size={14}/></span></a>
+   <a href="#admin-messages" onClick={e=>{e.preventDefault();onOpenMessages()}}><small>MESAZHE STUDENTËSH</small><strong>{loading?'—':stats.messages}</strong><span>Hap inbox-in <MessageCircle size={14}/></span></a>
    <a href="#admin-upload"><small>MATERIALE TË RUajtURA</small><strong>{loading?'—':stats.materials}</strong><span>Menaxho dokumentet <BookOpen size={14}/></span></a>
    <div><small>PROJEKTE NË ARKIV</small><strong>{loading?'—':stats.projects}</strong><span>Gjendja e koleksionit <Layers3 size={14}/></span></div>
   </div>
   <section className="admin-metrics-chart"><div><span className="section-kicker">PLATFORM SNAPSHOT</span><h3>Aktiviteti në platformë</h3></div>{[{label:'Studentë',value:stats.students},{label:'Mesazhe',value:stats.messages},{label:'Materiale',value:stats.materials},{label:'Projekte',value:stats.projects}].map(item=><div className="admin-metric-row" key={item.label}><span>{item.label}</span><div className="admin-metric-track"><i style={{width:(Math.max(4,item.value/Math.max(1,stats.students,stats.messages,stats.materials,stats.projects)*100))+'%'}}/></div><b>{item.value}</b></div>)}</section>
   <div className="admin-notification-panel"><div className="admin-notification-head"><div><span className="section-kicker">LIVE ACTIVITY / AUDIT TRAIL</span><h3>Qendra e njoftimeve</h3></div><button type="button" onClick={markAllRead} disabled={!unread}>Shëno të gjitha si të lexuara</button></div>
-   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions"><a href={item.event_type==='student_registration'?'/admin-app#admin-students':'/admin-app#admin-messages'+(item.related_id?'?conversation='+encodeURIComponent(item.related_id):'')}>{item.event_type==='student_registration'?'Shiko studentët':'Hap bisedën'}</a>{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
+   {notifications.length? <div className="admin-notification-list">{notifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><span className="admin-notification-icon">{item.event_type==='student_registration'?<UserPlus size={17}/>:<MessageCircle size={17}/>}</span><div><b>{item.title}</b><p>{item.body}</p><small>{new Date(item.created_at).toLocaleString('sq-AL')}</small></div><div className="admin-notification-actions">{item.event_type==='student_registration'?<a href="/admin-app#admin-students">Shiko studentët</a>:<a href="/admin-app#admin-messages" onClick={e=>{e.preventDefault();onOpenMessages(item.related_id||undefined)}}>Hap bisedën</a>}{!item.read_at&&<button type="button" onClick={()=>markRead(item.id)}>Lexuar</button>}</div></article>)}</div>:<p className="admin-empty-notifications">{loading?'Po ngarkohen aktivitetet…':'Nuk ka ende njoftime. Regjistrimet dhe mesazhet e reja do të shfaqen këtu.'}</p>}
   </div>{error&&<p className="notice error">{error}</p>}
  </section>
 }
