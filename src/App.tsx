@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-router-dom'
-import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap } from 'lucide-react'
+import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
@@ -12,7 +12,7 @@ const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landin
 function Header() {
   return <header className="header">
     <Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link>
-    <nav><NavLink to="/">Eksploro</NavLink><a href="/#categories">Kategoritë</a><a href="/#about">Rreth nesh</a></nav>
+    <nav className="site-navigation"><NavLink to="/">Eksploro</NavLink><a href="/#categories">Kategoritë</a><a href="/#about">Rreth nesh</a><details className="site-more-menu"><summary aria-label="Më shumë"><MoreVertical size={19}/></summary><div className="site-more-popover"><Link to="/admin"><LogIn size={15}/> Hyrja e administratorit</Link></div></details></nav>
     
   </header>
 }
@@ -55,7 +55,7 @@ const defaultAdminSubjects: StudySubject[] = [
 function CoverArt({title,type,config}:{title:string;type:string;config?:CoverConfig|null}) { const c=config||{}; const a=c.color1||'#172c50', b=c.color2||'#542d78', accent=c.accent||'#66e6d2', shape=c.shape||'cube', symbol=c.symbol||'∑', pattern=c.pattern||'grid'; return <div className={'lesson-cover cover-'+shape+' pattern-'+pattern} style={{'--cover-a':a,'--cover-b':b,'--cover-accent':accent} as any}><div className="cover-glow"/><div className="cover-geometry"><span/><i/><b/></div><div className="cover-topline">WEB STUDENT FOR ENGINEERING <span>STUDY NOTES / 01</span></div><div className="cover-symbol">{symbol}</div><div className="cover-copy"><small>{type==='lecture'?'LECTURE NOTES':type==='seminar'?'SEMINAR WORK':'EXAM ARCHIVE'}</small><strong>{title}</strong><span>INXHINIERI ELEKTRONIKE</span></div><div className="cover-footer"><span>LEARN · ANALYZE · CREATE</span><b>01 / ∞</b></div></div> }
 
 function StudyLibrary() {
-  const [tab,setTab]=useState<'lessons'|'exams'>('lessons')
+  const [tab,setTab]=useState<'lecture'|'seminar'|'exam'>('lecture')
   const [subjects,setSubjects]=useState<StudySubject[]>([])
   const [materials,setMaterials]=useState<StudyMaterial[]>([])
   const [selected,setSelected]=useState<string|null>(null)
@@ -75,12 +75,13 @@ function StudyLibrary() {
     }).catch(e=>setError(e.message||'Nuk u ngarkuan materialet.')).finally(()=>setLoading(false))
   },[])
   const visibleSubjects=subjects.filter(s=>s.semester===semester)
-  const shownMaterials=materials.filter(m=>m.subject_id===selected && (tab==='exams'?m.material_type==='exam':m.material_type!=='exam'))
+  const shownMaterials=materials.filter(m=>m.subject_id===selected && m.material_type===tab)
   return <section className="study-library" id="study-library">
     <div className="study-heading"><div><div className="section-kicker">02 — STUDENT RESOURCE CENTER</div><h2>Materialet e <em>studimit.</em></h2><p>Leksione, seminare dhe teza të organizuara sipas lëndëve të Inxhinierisë Elektronike.</p></div><div className="study-mark"><BookOpen size={25}/><span>YEAR 01<br/>ELECTRONICS</span></div></div>
-    <div className="study-tabs">
-      <button className={tab==='lessons'?'active':''} onClick={()=>{setTab('lessons');setSelected(null)}}><BookOpen size={17}/> Leksione &amp; Seminare</button>
-      <button className={tab==='exams'?'active':''} onClick={()=>{setTab('exams');setSelected(null)}}><GraduationCap size={18}/> Teza provimesh</button>
+    <div className="study-tabs study-tabs-separated">
+      <button className={tab==='lecture'?'active':''} onClick={()=>{setTab('lecture');setSelected(null)}}><BookOpen size={17}/> Leksione</button>
+      <button className={tab==='seminar'?'active':''} onClick={()=>{setTab('seminar');setSelected(null)}}><Code2 size={17}/> Seminare</button>
+      <button className={tab==='exam'?'active':''} onClick={()=>{setTab('exam');setSelected(null)}}><GraduationCap size={18}/> Teza provimesh</button>
     </div>
     <div className="semester-switch"><span>SEMESTRI</span><button className={semester===1?'active':''} onClick={()=>{setSemester(1);setSelected(null)}}>01</button><button className={semester===2?'active':''} onClick={()=>{setSemester(2);setSelected(null)}}>02</button></div>
     {error&&<p className="notice error">{error}</p>}
@@ -89,8 +90,8 @@ function StudyLibrary() {
         {visibleSubjects.length?visibleSubjects.map((s,i)=><button key={s.id} className={selected===s.id?'selected':''} onClick={()=>setSelected(selected===s.id?null:s.id)}><span className="subject-number">{String(i+1).padStart(2,'0')}</span><span>{s.name}</span><ArrowUpRight size={16}/></button>):<p className="study-empty small">Lëndët e këtij semestri do të shtohen së shpejti.</p>}
       </div>
       <div className="material-panel">
-        {!selected?<div className="material-placeholder"><Layers3 size={30}/><h3>Zgjidh një lëndë</h3><p>Hap lëndën për të parë {tab==='exams'?'teza provimesh':'leksionet dhe seminaret'} e disponueshme.</p></div>:
-          <><div className="material-panel-head"><div><span className="section-kicker">{tab==='exams'?'EXAM ARCHIVE':'COURSE MATERIALS'}</span><h3>{subjects.find(s=>s.id===selected)?.name}</h3></div><span className="material-total">{shownMaterials.length.toString().padStart(2,'0')} MATERIALE</span></div>
+        {!selected?<div className="material-placeholder"><Layers3 size={30}/><h3>Zgjidh një lëndë</h3><p>Hap lëndën për të parë {tab==='exam'?'teza provimesh':tab==='seminar'?'seminaret':'leksionet'} e disponueshme.</p></div>:
+          <><div className="material-panel-head"><div><span className="section-kicker">{tab==='exam'?'EXAM ARCHIVE':tab==='seminar'?'SEMINAR MATERIALS':'LECTURE NOTES'}</span><h3>{subjects.find(s=>s.id===selected)?.name}</h3></div><span className="material-total">{shownMaterials.length.toString().padStart(2,'0')} MATERIALE</span></div>
           {shownMaterials.length?<div className="material-list">{shownMaterials.map(m=><article className="material-item material-item-cover" key={m.id}><CoverArt title={m.title} type={m.material_type} config={m.cover_config}/><span className="material-icon">{m.material_type==='lecture'?<BookOpen size={18}/>:m.material_type==='seminar'?<Code2 size={18}/>:<GraduationCap size={18}/>}</span><div className="material-info"><b>{m.title}</b><span>{m.material_type==='lecture'?'LEKSION':m.material_type==='seminar'?'SEMINAR':'TEZË'}{m.academic_year?' · '+m.academic_year:''}</span>{m.description&&<p>{m.description}</p>}</div>{m.file_url?<a className="download-material" href={m.file_url} target="_blank" rel="noreferrer">Hap <ArrowUpRight size={15}/></a>:<span className="coming-soon">SË SHPEJTI</span>}</article>)}</div>:<div className="study-empty small">Ende nuk ka materiale të publikuara në këtë kategori. Do t'i shtojmë sapo të ngarkohen dokumentet.</div>}
           </>}
       </div>
@@ -250,7 +251,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  async function deleteDocument(doc:AdminMaterial){if(!supabase||deletingId)return;const label=doc.original_file_name||doc.title;if(!window.confirm('A je i sigurt që dëshiron të fshish “'+label+'”? Ky veprim nuk mund të zhbëhet.'))return;setDeletingId(doc.id);setManagementMessage('');let path=doc.storage_path;if(!path&&doc.file_url){const marker='/study-materials/';const index=doc.file_url.indexOf(marker);if(index>=0)path=decodeURIComponent(doc.file_url.slice(index+marker.length).split('?')[0])}if(path){const {error:storageError}=await supabase.storage.from('study-materials').remove([path]);if(storageError){setManagementMessage('Dokumenti nuk u fshi nga Storage: '+storageError.message);setDeletingId(null);return}}const {error:dbError}=await supabase.from('study_materials').delete().eq('id',doc.id);if(dbError){setManagementMessage('Skedari u hoq nga Storage, por rekordi nuk u fshi nga databaza: '+dbError.message);setDeletingId(null);return}setDocuments(current=>current.filter(item=>item.id!==doc.id));setManagementMessage('Dokumenti “'+label+'” u fshi me sukses.');setDeletingId(null)}
  return <><main className={"detail admin-page "+(standalone?"admin-app-page":"")}>{standalone&&<div className="admin-app-topbar"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link><span>ADMIN CONSOLE · PRIVATE</span></div>}<div className="section-kicker">WEB STUDENT FOR ENGINEERING / CONTROL CENTER</div><h1>{standalone?"Admin Console":"Administrimi"}</h1>
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
- {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span>{user.email}</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
+ {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span className="admin-session-label">ADMINISTRATOR · SESION AKTIV</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
   {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
