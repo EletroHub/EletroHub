@@ -79,7 +79,8 @@ Deno.serve(async (req: Request) => {
     const cleanup = await Promise.all([
       admin.from("student_registration_requests").delete().eq("auth_user_id", userId),
       admin.from("material_email_deliveries").delete().eq("user_id", userId),
-      admin.from("student_profiles").delete().eq("user_id", userId),
+      // sync_runs.started_by uses ON DELETE RESTRICT; preserve the run and clear its optional owner.
+      admin.from("sync_runs").update({ started_by: null }).eq("started_by", userId),
     ]);
     const cleanupError = cleanup.find((result) => result.error)?.error;
     if (cleanupError) throw cleanupError;
