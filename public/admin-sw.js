@@ -21,7 +21,7 @@ self.addEventListener('notificationclick',event=>{
  const data=event.notification.data||{};
  const target=data.target||'admin-messages';
  const conversation=data.conversationId?'?conversation='+encodeURIComponent(data.conversationId):'';
- const url='/admin-app#'+target+conversation;
+ const url=data.url||('/admin-app#'+target+conversation);
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const client of windows){
