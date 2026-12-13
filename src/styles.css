@@ -304,3 +304,30 @@
 
 .admin-project-row-main{display:flex;align-items:flex-start;gap:13px}.admin-project-thumb{width:92px;height:66px;object-fit:cover;border-radius:8px;border:1px solid #dce5ef;background:#eef3f8;flex:none}.admin-cover-preview{grid-column:1/-1;max-width:260px}.admin-cover-preview img{display:block;width:100%;max-height:160px;object-fit:cover;border-radius:9px;border:1px solid #cbd8e5}.admin-project-create label small{color:#6b7c90;font-size:10px;line-height:1.5}.admin-cover-change{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #cbd8e5;border-radius:7px;background:#f5f8fb;color:#40546b;font-size:10px;cursor:pointer}.admin-cover-change input{width:140px;max-width:100%;font-size:9px}
 @media(max-width:560px){.admin-project-row-main{flex-direction:column}.admin-project-thumb{width:100%;height:130px}.admin-cover-change{flex-direction:column;align-items:flex-start}}
+
+
+/* Admin console: clearer contrast, no decorative underlines, larger tap targets */
+.admin-page a,.admin-page a:hover,.admin-inbox a,.admin-inbox a:hover{text-decoration:none!important}
+.admin-page .admin-section-nav button,.admin-page button,.admin-inbox button{ text-decoration:none!important }
+.admin-inbox-layout aside button{background:#172230;border:1px solid #35465a;color:#f2f6fb;border-radius:10px;padding:15px 14px;transition:background .18s,border-color .18s,transform .18s}
+.admin-inbox-layout aside button:hover{background:#203249;border-color:#62b6e8;transform:translateY(-1px)}
+.admin-inbox-layout aside button.active{background:#123b50;border:1px solid #39b8e8;box-shadow:inset 3px 0 #39b8e8}
+.admin-inbox-layout aside button b{color:#fff;font-size:14px}
+.admin-inbox-layout aside button span{color:#c0d0df}
+.admin-inbox-layout aside button small{color:#79c8ee}
+.admin-inbox-thread{background:#101c2a;border:1px solid #35465a;border-radius:12px}
+.admin-thread-messages{background:linear-gradient(180deg,#101b29,#0c1520)}
+.admin-thread-messages .chat-message{border:1px solid #3b4c60;box-shadow:0 5px 18px #0003}
+.admin-thread-messages .chat-message.from-student{background:#1b3045;color:#f3f7fb}
+.admin-thread-messages .chat-message.from-admin{background:#163d36;color:#f0fff9;border-color:#2c7666}
+.admin-thread-messages .chat-message small{color:#b3c4d5}
+.admin-inbox-tools .admin-inbox-count{background:#163b52;color:#a9e5ff;border:1px solid #287da6;border-radius:999px;padding:8px 12px}
+.admin-notification-list article{background:#142131;border:1px solid #34475c;border-radius:10px}
+.admin-notification-list article.unread{background:#172d40;border-color:#398dbb}
+.admin-notification-actions a{color:#75d2ff!important;font-weight:700}
+.admin-inbox-head p,.admin-inbox-tools .admin-push-hint{color:#b4c2d1}
+.admin-reply input{background:#0b1521;color:#fff;border:1px solid #40546b}
+.admin-reply button{background:#087ca7;color:#fff;border:1px solid #19a7dc}
+.admin-inbox-layout aside button:focus-visible,.admin-inbox button:focus-visible,.admin-page button:focus-visible{outline:3px solid #55c8ff;outline-offset:2px}
+.admin-inbox-layout{gap:16px}
+@media(max-width:720px){.admin-inbox-layout{grid-template-columns:1fr}.admin-inbox-layout aside{max-height:240px;overflow:auto}.admin-inbox-thread{min-height:420px}}
