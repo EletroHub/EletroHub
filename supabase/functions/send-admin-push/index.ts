@@ -40,6 +40,7 @@ Deno.serve(async (req: Request) => {
       title: event.title || "WebStudentor",
       body: event.body || "Ke një njoftim të ri.",
       target,
+      conversationId: event.event_type === "student_message" ? event.related_id : null,
       tag: event.related_id || "webstudentor-new-event",
     });
 
