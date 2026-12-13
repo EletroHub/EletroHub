@@ -73,7 +73,8 @@ export function AdminDashboard() {
   if(capacitor?.isNativePlatform?.()){
    try{
     if(!supabase)throw new Error('Lidhja me Supabase mungon.')
-    const {data:{user},error:userError}=await supabase.auth.getUser()
+    const adminSupabase=supabase
+    const {data:{user},error:userError}=await adminSupabase.auth.getUser()
     if(userError)throw userError
     if(!user||user.app_metadata?.role!=='admin')throw new Error('Hyr me llogarinë e administratorit për të aktivizuar njoftimet.')
     const permission=await PushNotifications.requestPermissions()
