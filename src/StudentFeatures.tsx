@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { MessageCircle, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic, Square, Trash2, Headphones, BookOpen, Bell, GraduationCap, Layers3 } from 'lucide-react'
 import { studentSupabase } from './lib/studentSupabase'
+import { PushNotifications } from '@capacitor/push-notifications'
 import { supabase } from './lib/supabase'
 
 const WEB_PUSH_PUBLIC_KEY = 'BG6qZCGVfkO6NqgnO1bdldGZWDNlT6NofsyOBVUVxbvpQJV2WD0VTcSbKY1xZugigPTgH90YxFrTqFVIZg1gf94'
@@ -70,8 +71,31 @@ export function AdminDashboard() {
  async function enableNotifications(){
   const capacitor=(window as any).Capacitor
   if(capacitor?.isNativePlatform?.()){
-   setNoticeStatus('Kërkon Firebase / FCM')
-   setError('APK-ja aktuale është aplikacion Android native. Njoftimet kur aplikacioni është i mbyllur kërkojnë konfigurim Firebase Cloud Messaging (FCM), jo vetëm Web Push. Duhet skedari google-services.json dhe kredencialet e Firebase për serverin.')
+   try{
+    if(!supabase)throw new Error('Lidhja me Supabase mungon.')
+    const {data:{user},error:userError}=await supabase.auth.getUser()
+    if(userError)throw userError
+    if(!user||user.app_metadata?.role!=='admin')throw new Error('Hyr me llogarinë e administratorit për të aktivizuar njoftimet.')
+    const permission=await PushNotifications.requestPermissions()
+    if(permission.receive!=='granted'){setNoticeStatus('Leja u refuzua');return}
+    await PushNotifications.addListener('registration',async token=>{
+     const {error:saveError}=await supabase.from('admin_push_subscriptions').upsert({
+      admin_user_id:user.id,
+      endpoint:'fcm:'+token.value,
+      subscription:{type:'fcm',token:token.value,platform:'android'}
+     },{onConflict:'endpoint'})
+     if(saveError){setNoticeStatus('Gabim');setError(saveError.message);return}
+     setNoticeStatus('FCM u regjistrua')
+     setError('Pajisja u regjistrua për FCM. Për dërgimin real të njoftimeve duhet të vendosim edhe kredencialin Firebase Admin SDK në Supabase.')
+    })
+    await PushNotifications.addListener('registrationError',err=>{setNoticeStatus('Gabim FCM');setError(String((err as any)?.error||'Regjistrimi FCM dështoi.'))})
+    await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
+     const data=event.notification.data||{}
+     if(data.conversationId)window.location.hash='admin-messages?conversation='+encodeURIComponent(String(data.conversationId))
+    })
+    await PushNotifications.register()
+    setNoticeStatus('Duke regjistruar pajisjen…')
+   }catch(error:any){setNoticeStatus('Gabim');setError(error?.message||'Nuk u aktivizuan njoftimet FCM.')}
    return
   }
   if(typeof Notification==='undefined'||!('serviceWorker' in navigator)||!('PushManager' in window)){setNoticeStatus('Nuk mbështetet');return}
