@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-router-dom'
 import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
+import { studentSupabase } from './lib/studentSupabase'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
 import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectManagement } from './StudentFeatures'
@@ -40,16 +41,16 @@ function Card({p,index}:{p:Project;index:number}) {
   </article>
 }
 
-type StudySubject = { id: string; name: string; semester: number; sort_order: number }
+type StudySubject = { id: string; name: string; semester: number; sort_order: number; branch: string; study_year: number }
 type CoverConfig = { color1?: string; color2?: string; accent?: string; shape?: 'cube'|'sphere'|'triangle'|'orbit'; symbol?: string; pattern?: 'grid'|'dots'|'lines'|'none' }
 type StudyMaterial = { id: string; subject_id: string; title: string; material_type: 'lecture'|'seminar'|'exam'; description: string|null; file_url: string|null; academic_year: string|null; cover_config?: CoverConfig|null }
 type AdminMaterial = StudyMaterial & { storage_path: string|null; original_file_name: string|null; created_at: string }
 
 const defaultAdminSubjects: StudySubject[] = [
-  {id:'d24bb005-1fd2-4660-9c4a-d517a77480d4',name:'Fizikë 1',semester:1,sort_order:1},
-  {id:'ebb78b67-3b71-4715-88d1-d7f829d3a1b8',name:'Algjebër dhe Gjeometri Analitike',semester:1,sort_order:2},
-  {id:'55c07a78-5c89-4b0f-9cea-a8cca7d9b478',name:'Elemente Informatike',semester:1,sort_order:3},
-  {id:'9ffc89de-b21c-43fa-93c2-f09a7aba8a12',name:'Analizë Matematike 1',semester:1,sort_order:4},
+  {id:'d24bb005-1fd2-4660-9c4a-d517a77480d4',name:'Fizikë 1',semester:1,sort_order:1,branch:'Inxhinieri Elektronike',study_year:1},
+  {id:'ebb78b67-3b71-4715-88d1-d7f829d3a1b8',name:'Algjebër dhe Gjeometri Analitike',semester:1,sort_order:2,branch:'Inxhinieri Elektronike',study_year:1},
+  {id:'55c07a78-5c89-4b0f-9cea-a8cca7d9b478',name:'Elemente Informatike',semester:1,sort_order:3,branch:'Inxhinieri Elektronike',study_year:1},
+  {id:'9ffc89de-b21c-43fa-93c2-f09a7aba8a12',name:'Analizë Matematike 1',semester:1,sort_order:4,branch:'Inxhinieri Elektronike',study_year:1},
 ]
 
 function CoverArt({title,type,config}:{title:string;type:string;config?:CoverConfig|null}) { const c=config||{}; const a=c.color1||'#172c50', b=c.color2||'#542d78', accent=c.accent||'#66e6d2', shape=c.shape||'cube', symbol=c.symbol||'∑', pattern=c.pattern||'grid'; return <div className={'lesson-cover cover-'+shape+' pattern-'+pattern} style={{'--cover-a':a,'--cover-b':b,'--cover-accent':accent} as any}><div className="cover-glow"/><div className="cover-geometry"><span/><i/><b/></div><div className="cover-topline">WEB STUDENT FOR ENGINEERING <span>STUDY NOTES / 01</span></div><div className="cover-symbol">{symbol}</div><div className="cover-copy"><small>{type==='lecture'?'LECTURE NOTES':type==='seminar'?'SEMINAR WORK':'EXAM ARCHIVE'}</small><strong>{title}</strong><span>INXHINIERI ELEKTRONIKE</span></div><div className="cover-footer"><span>LEARN · ANALYZE · CREATE</span><b>01 / ∞</b></div></div> }
@@ -62,22 +63,40 @@ function StudyLibrary() {
   const [loading,setLoading]=useState(true)
   const [semester,setSemester]=useState(1)
   const [error,setError]=useState('')
+  const [profile,setProfile]=useState<{full_name:string;branch:string;study_year:number}|null>(null)
+  const [profileLoading,setProfileLoading]=useState(true)
   useEffect(()=>{
-    if(!supabase){setLoading(false);return}
+    const client=studentSupabase
+    if(!client){setProfileLoading(false);return}
+    let live=true
+    const sync=async(user:any)=>{
+      if(!user){if(live)setProfile(null);return}
+      const {data,error}=await client.from('student_profiles').select('full_name,branch,study_year').eq('user_id',user.id).maybeSingle()
+      if(live)setProfile(error||!data?null:data)
+    }
+    client.auth.getSession().then(({data})=>sync(data.session?.user||null)).finally(()=>{if(live)setProfileLoading(false)})
+    const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{void sync(session?.user||null)})
+    return()=>{live=false;subscription.unsubscribe()}
+  },[])
+  useEffect(()=>{
+    if(!studentSupabase||!profile?.branch){setSubjects([]);setMaterials([]);setLoading(false);return}
+    let live=true;setLoading(true);setSelected(null);setError('')
     Promise.all([
-      supabase.from('study_subjects').select('id,name,semester,sort_order').eq('is_active',true).order('sort_order'),
-      supabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,cover_config').eq('is_published',true).order('sort_order')
+      studentSupabase.from('study_subjects').select('id,name,semester,sort_order,branch,study_year').eq('is_active',true).eq('branch',profile.branch).eq('study_year',profile.study_year).order('sort_order'),
+      studentSupabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,cover_config').eq('is_published',true).order('sort_order')
     ]).then(([s,m])=>{
       if(s.error) throw s.error
       if(m.error) throw m.error
+      if(!live)return
       setSubjects((s.data||[]) as StudySubject[])
       setMaterials((m.data||[]) as StudyMaterial[])
-    }).catch(e=>setError(e.message||'Nuk u ngarkuan materialet.')).finally(()=>setLoading(false))
-  },[])
+    }).catch(e=>{if(live)setError(e.message||'Nuk u ngarkuan materialet.')}).finally(()=>{if(live)setLoading(false)})
+    return()=>{live=false}
+  },[profile?.branch,profile?.study_year])
   const visibleSubjects=subjects.filter(s=>s.semester===semester)
   const shownMaterials=materials.filter(m=>m.subject_id===selected && m.material_type===tab)
   return <section className="study-library" id="study-library">
-    <div className="study-heading"><div><div className="section-kicker">02 — STUDENT RESOURCE CENTER</div><h2>Materialet e <em>studimit.</em></h2><p>Leksione, seminare dhe teza të organizuara sipas lëndëve të Inxhinierisë Elektronike.</p></div><div className="study-mark"><BookOpen size={25}/><span>YEAR 01<br/>ELECTRONICS</span></div></div>
+    <div className="study-heading"><div><div className="section-kicker">02 — STUDENT RESOURCE CENTER</div><h2>Materialet e <em>studimit.</em></h2><p>{profile?`Materiale për ${profile.branch} · Bachelor · Viti ${profile.study_year}. Zgjidh semestrin dhe llojin e materialit.`:'Hyr në llogarinë studentore për të parë materialet sipas degës dhe vitit tënd.'}</p></div><div className="study-mark"><BookOpen size={25}/><span>{profile?`YEAR 0${profile.study_year}`:'STUDENT'}<br/>{profile?profile.branch.toUpperCase():'LIBRARY'}</span></div></div>
     <div className="study-tabs study-tabs-separated">
       <button className={tab==='lecture'?'active':''} onClick={()=>{setTab('lecture');setSelected(null)}}><BookOpen size={17}/> Leksione</button>
       <button className={tab==='seminar'?'active':''} onClick={()=>{setTab('seminar');setSelected(null)}}><Code2 size={17}/> Seminare</button>
@@ -85,7 +104,7 @@ function StudyLibrary() {
     </div>
     <div className="semester-switch"><span>SEMESTRI</span><button className={semester===1?'active':''} onClick={()=>{setSemester(1);setSelected(null)}}>01</button><button className={semester===2?'active':''} onClick={()=>{setSemester(2);setSelected(null)}}>02</button></div>
     {error&&<p className="notice error">{error}</p>}
-    {loading?<div className="study-empty">Duke ngarkuar materialet...</div>:<div className="study-layout">
+    {profileLoading?<div className="study-empty">Po kontrollohet llogaria...</div>:!profile?<div className="study-empty">Hyr ose regjistrohu te Hapësira e Studentit më poshtë për të parë materialet e degës dhe vitit tënd.</div>:loading?<div className="study-empty">Duke ngarkuar materialet...</div>:<div className="study-layout">
       <div className="subject-list"><div className="study-list-label">ZGJIDH LËNDËN <span>{visibleSubjects.length.toString().padStart(2,'0')}</span></div>
         {visibleSubjects.length?visibleSubjects.map((s,i)=><button key={s.id} className={selected===s.id?'selected':''} onClick={()=>setSelected(selected===s.id?null:s.id)}><span className="subject-number">{String(i+1).padStart(2,'0')}</span><span>{s.name}</span><ArrowUpRight size={16}/></button>):<p className="study-empty small">Lëndët e këtij semestri do të shtohen së shpejti.</p>}
       </div>
