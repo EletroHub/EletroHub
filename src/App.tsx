@@ -80,10 +80,15 @@ function StudyLibrary() {
     return()=>{live=false;subscription.unsubscribe()}
   },[])
   useEffect(()=>{
-    if(!studentSupabase||!profile?.branch){setSubjects([]);setMaterials([]);setLoading(false);return}
+    if(profileLoading)return
+    if(!studentSupabase){setSubjects([]);setMaterials([]);setLoading(false);setError('Lidhja me bibliotekën nuk është konfiguruar.');return}
+    // Vizitorët shohin kurrikulën bazë të Inxhinierisë Elektronike, Viti 1.
+    // Pas hyrjes përdorim degën dhe vitin e profilit të studentit.
+    const branch=profile?.branch||'Inxhinieri Elektronike'
+    const studyYear=profile?.study_year||1
     let live=true;setLoading(true);setSelected(null);setError('')
     Promise.all([
-      studentSupabase.from('study_subjects').select('id,name,semester,sort_order,branch,study_year').eq('is_active',true).eq('branch',profile.branch).eq('study_year',profile.study_year).order('sort_order'),
+      studentSupabase.from('study_subjects').select('id,name,semester,sort_order,branch,study_year').eq('is_active',true).eq('branch',branch).eq('study_year',studyYear).order('sort_order'),
       studentSupabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,cover_config').eq('is_published',true).order('sort_order')
     ]).then(([s,m])=>{
       if(s.error) throw s.error
@@ -93,11 +98,11 @@ function StudyLibrary() {
       setMaterials((m.data||[]) as StudyMaterial[])
     }).catch(e=>{if(live)setError(e.message||'Nuk u ngarkuan materialet.')}).finally(()=>{if(live)setLoading(false)})
     return()=>{live=false}
-  },[profile?.branch,profile?.study_year])
+  },[profileLoading,profile?.branch,profile?.study_year])
   const visibleSubjects=subjects.filter(s=>s.semester===semester)
   const shownMaterials=materials.filter(m=>m.subject_id===selected && m.material_type===tab)
   return <section className="study-library" id="study-library">
-    <div className="study-heading"><div><div className="section-kicker">02 — STUDENT RESOURCE CENTER</div><h2>Materialet e <em>studimit.</em></h2><p>{profile?`Materiale për ${profile.branch} · Bachelor · Viti ${profile.study_year}. Zgjidh semestrin dhe llojin e materialit.`:'Hyr në llogarinë studentore për të parë materialet sipas degës dhe vitit tënd.'}</p></div><div className="study-mark"><BookOpen size={25}/><span>{profile?`YEAR 0${profile.study_year}`:'STUDENT'}<br/>{profile?profile.branch.toUpperCase():'LIBRARY'}</span></div></div>
+    <div className="study-heading"><div><div className="section-kicker">02 — STUDENT RESOURCE CENTER</div><h2>Materialet e <em>studimit.</em></h2><p>{profile?`Materiale për ${profile.branch} · Bachelor · Viti ${profile.study_year}. Zgjidh semestrin dhe llojin e materialit.`:'Materialet publike për Inxhinieri Elektronike · Bachelor · Viti 1. Mund t’i shohësh edhe pa krijuar llogari.'}</p></div><div className="study-mark"><BookOpen size={25}/><span>{profile?`YEAR 0${profile.study_year}`:'YEAR 01'}<br/>{profile?profile.branch.toUpperCase():'INXHINIERI ELEKTRONIKE'}</span></div></div>
     <div className="study-tabs study-tabs-separated">
       <button className={tab==='lecture'?'active':''} onClick={()=>{setTab('lecture');setSelected(null)}}><BookOpen size={17}/> Leksione</button>
       <button className={tab==='seminar'?'active':''} onClick={()=>{setTab('seminar');setSelected(null)}}><Code2 size={17}/> Seminare</button>
@@ -105,7 +110,7 @@ function StudyLibrary() {
     </div>
     <div className="semester-switch"><span>SEMESTRI</span><button className={semester===1?'active':''} onClick={()=>{setSemester(1);setSelected(null)}}>01</button><button className={semester===2?'active':''} onClick={()=>{setSemester(2);setSelected(null)}}>02</button></div>
     {error&&<p className="notice error">{error}</p>}
-    {profileLoading?<div className="study-empty">Po kontrollohet llogaria...</div>:!profile?<div className="study-empty">Hyr ose regjistrohu te Hapësira e Studentit më poshtë për të parë materialet e degës dhe vitit tënd.</div>:loading?<div className="study-empty">Duke ngarkuar materialet...</div>:<div className="study-layout">
+    {profileLoading||loading?<div className="study-empty">Duke ngarkuar materialet...</div>:<div className="study-layout">
       <div className="subject-list"><div className="study-list-label">ZGJIDH LËNDËN <span>{visibleSubjects.length.toString().padStart(2,'0')}</span></div>
         {visibleSubjects.length?visibleSubjects.map((s,i)=><button key={s.id} className={selected===s.id?'selected':''} onClick={()=>setSelected(selected===s.id?null:s.id)}><span className="subject-number">{String(i+1).padStart(2,'0')}</span><span>{s.name}</span><ArrowUpRight size={16}/></button>):<p className="study-empty small">Lëndët e këtij semestri do të shtohen së shpejti.</p>}
       </div>
