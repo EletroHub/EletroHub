@@ -171,7 +171,7 @@ function Detail() {
 }
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'documents'|'upload'>('overview')
+ const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'group'|'documents'|'upload'>('overview')
  const openAdminMessages=(conversationId?:string)=>{window.location.hash='admin-messages'+(conversationId?'?conversation='+encodeURIComponent(conversationId):'');setAdminTab('messages')}
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [subjectDraftName,setSubjectDraftName]=useState(''),[subjectDraftBranch,setSubjectDraftBranch]=useState('Inxhinieri Elektronike'),[subjectDraftYear,setSubjectDraftYear]=useState('1'),[subjectDraftSemester,setSubjectDraftSemester]=useState('1'),[subjectMessage,setSubjectMessage]=useState(''),[subjectBusy,setSubjectBusy]=useState(false),[deletingSubjectId,setDeletingSubjectId]=useState<string|null>(null)
