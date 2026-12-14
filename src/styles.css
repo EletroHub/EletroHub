@@ -533,3 +533,44 @@
 .branch-years b{padding:9px 13px;border:1px solid var(--line,rgba(120,140,170,.2));border-radius:8px;color:var(--text,#e9f1fb);font:600 10px var(--mono);letter-spacing:.5px}
 @media(max-width:850px){.branch-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview-head{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){.branch-overview{padding:48px 20px}.branch-overview-grid article{min-height:145px;padding:15px}.branch-overview-grid article h3{font-size:15px}.branch-years{gap:7px}.branch-years span{width:100%;margin:0 0 5px}.branch-years b{flex:1;text-align:center;padding:9px 5px}}
+
+
+/* Refined Vectorbase layout: compact typography, square geometry and math details */
+.hero{min-height:570px;padding-top:82px;padding-bottom:58px;gap:30px;background:radial-gradient(ellipse at 78% 44%,#233528 0%,transparent 34%),#0b0e13}
+.hero h1{font-size:clamp(34px,4.4vw,58px);line-height:1.08;letter-spacing:-2.2px;margin:20px 0 16px;max-width:650px}
+.hero h1 em,.section-intro h2 em{letter-spacing:-1.8px}
+.hero-description{max-width:490px;font-size:13px;line-height:1.7}
+.hero-actions{font-size:11px}
+.hero-art{height:360px}
+.art-glow,.art-orbit,.floating-chip{display:none!important}
+.art-window{display:none!important}
+.math-art{width:min(420px,100%);height:auto;display:block;padding:20px;border:1px solid #344238;border-radius:4px;background:linear-gradient(145deg,#151d1b,#10151b);box-shadow:0 24px 65px #0008;transform:none}
+.math-art-heading,.math-art-footer{display:flex;justify-content:space-between;align-items:center;color:#91a49a;font:9px var(--mono);letter-spacing:1.2px}
+.math-art-heading b{font-size:22px;color:var(--accent);font-weight:400}
+.math-art-grid{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:118px 118px 74px;gap:8px;margin:15px 0}
+.math-tile{display:flex;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:8px;border:1px solid #34473d;border-radius:3px;background:linear-gradient(145deg,#1b2924,#121b20);color:#e7f2e9}
+.math-tile>span{font:42px Georgia,serif;color:#c5ef91}
+.math-tile small{font:8px var(--mono);letter-spacing:1.3px;color:#82978b}
+.math-tile-large{grid-column:span 2;background:linear-gradient(145deg,#24362a,#18221f)}
+.math-tile-large>span{font-size:58px}
+.math-tile-wide{grid-column:1/-1;flex-direction:row;justify-content:space-between;padding:0 17px}
+.math-tile-wide>span{font:18px Georgia,serif;color:#c5ef91}
+.math-tile-wide small{font-size:8px}
+.math-art-footer{padding-top:12px;border-top:1px solid #293a31;font-size:8px}
+.branch-overview{padding:58px max(6vw,calc((100vw - 1240px)/2));background:#0d1318}
+.branch-overview-head{margin:10px 0 22px}
+.branch-overview-head h2{font-size:clamp(25px,3.2vw,38px);letter-spacing:-1px}
+.branch-overview-head p{font-size:12px;line-height:1.6}
+.branch-overview-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.branch-overview-grid article{min-height:148px;padding:16px;border-radius:3px;background:#121b20;border-color:#2c3a3b}
+.branch-overview-grid article>svg{width:21px;height:21px}
+.branch-overview-grid article>span{top:13px;right:14px;font-size:9px}
+.branch-overview-grid article h3{font-size:13px;line-height:1.4}
+.branch-years{margin-top:16px;gap:8px}
+.branch-years span{font-size:9px}
+.branch-years b{border-radius:3px;font-size:9px;padding:8px 12px}
+.section-intro h2{font-size:clamp(27px,3.4vw,42px);letter-spacing:-1px}
+.section-intro p{font-size:12px;line-height:1.65}
+.ticker{font-size:9px;letter-spacing:2px;padding:10px 0}
+@media(max-width:850px){.hero{grid-template-columns:1fr;min-height:auto;padding:88px 7vw 65px}.hero-art{height:auto;max-width:480px;width:100%;margin:4px auto 0}.branch-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.hero{padding:75px 20px 62px;gap:20px}.hero h1{font-size:clamp(32px,9vw,42px);letter-spacing:-1.5px}.hero-description{font-size:12px}.math-art{padding:13px}.math-art-grid{grid-template-rows:95px 95px 64px;gap:6px}.math-tile>span{font-size:34px}.math-tile-large>span{font-size:48px}.math-tile-wide>span{font-size:14px}.branch-overview{padding:44px 20px}.branch-overview-grid article{min-height:132px;padding:13px}.branch-overview-grid article h3{font-size:12px}.branch-years b{font-size:8px;padding:8px 6px}}
