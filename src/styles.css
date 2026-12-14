@@ -461,3 +461,17 @@
 /* Keep the admin chat away from the Netlify badge in the lower-right corner. */
 .chat-fab{top:18px;right:18px;bottom:auto;left:auto;z-index:120;box-shadow:0 12px 36px #0009}.chat-window{top:74px;right:18px;bottom:auto;left:auto;z-index:121}
 @media(max-width:700px){.chat-fab{top:12px;right:12px;bottom:auto;left:auto}.chat-window{top:66px;right:12px;bottom:auto;left:auto;inset:auto!important;width:min(380px,calc(100vw - 24px));height:min(590px,calc(100dvh - 82px));max-height:none}.admin-page .admin-conversation-row>button{min-width:0}.admin-page .admin-clear-conversation{margin-left:8px}}
+
+
+/* Admin curriculum manager */
+.admin-subject-manager{margin:22px 0;padding:24px;border:1px solid var(--line,rgba(120,140,170,.22));border-radius:18px;background:var(--panel,rgba(255,255,255,.025))}
+.admin-subject-manager-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px}
+.admin-subject-manager-head h2{margin:7px 0 6px;font-size:clamp(22px,3vw,30px)}
+.admin-subject-manager-head p{margin:0;max-width:650px;color:var(--muted,#8b98aa);line-height:1.55}
+.admin-subject-list{display:grid;gap:10px}
+.admin-subject-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 16px;border:1px solid var(--line,rgba(120,140,170,.18));border-radius:13px;background:rgba(255,255,255,.025)}
+.admin-subject-info{display:grid;gap:5px;min-width:0}
+.admin-subject-info b{font-size:15px;overflow-wrap:anywhere}
+.admin-subject-info span,.admin-subject-info small{color:var(--muted,#8b98aa);font-size:12px;line-height:1.45}
+.admin-subject-row .delete-document{flex:0 0 auto}
+@media(max-width:600px){.admin-subject-manager{padding:16px}.admin-subject-manager-head{flex-direction:column}.admin-subject-row{align-items:flex-start;flex-direction:column}.admin-subject-row .delete-document{width:100%}}
