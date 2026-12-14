@@ -318,7 +318,7 @@ type AdminStudent = { user_id:string; email:string|null; full_name:string; branc
 
 export function StudentDirectory() {
  const [rows,setRows]=useState<AdminStudent[]>([]),[query,setQuery]=useState(''),[filter,setFilter]=useState<'all'|'approved'|'inactive'>('all'),[loading,setLoading]=useState(true),[error,setError]=useState(''),[deleting,setDeleting]=useState<string|null>(null)
- const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('full_name',{ascending:true});if(error)setError(error.message);else{setRows((data||[]) as AdminStudent[]);setError('')}setLoading(false)}
+ const load=async()=>{if(!supabase)return;setLoading(true);const {data:{user:currentUser}}=await supabase.auth.getUser();const {data,error}=await supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('full_name',{ascending:true});if(error)setError(error.message);else{const visible=(data||[]).filter((row:any)=>!(currentUser?.app_metadata?.role==='admin'&&row.user_id===currentUser.id));setRows(visible as AdminStudent[]);setError('')}setLoading(false)}
  useEffect(()=>{load();if(!supabase)return;const channel=supabase.channel('admin-student-directory').on('postgres_changes',{event:'*',schema:'public',table:'student_profiles'},()=>{void load()}).subscribe();return()=>{supabase?.removeChannel(channel)}},[])
  const shown=rows.filter(r=>(filter==='all'||(filter==='approved'?r.approved:!r.approved))&&[r.full_name||'',r.email||'',r.branch||''].join(' ').toLowerCase().includes(query.toLowerCase()))
  async function deleteStudent(row:AdminStudent){
@@ -332,7 +332,7 @@ export function StudentDirectory() {
    if(data?.error)throw new Error(data.error)
    if(!data?.success)throw new Error('Serveri nuk konfirmoi fshirjen e llogarisë.')
    setRows(current=>current.filter(item=>item.user_id!==row.user_id))
-  }catch(e:any){setError(e?.message||'Llogaria nuk u fshi.')}
+  }catch(e:any){let message=e?.message||'Llogaria nuk u fshi.';const response=e?.context;if(response&&typeof response.clone==='function'){try{const details=await response.clone().json();if(details?.error)message=details.error}catch{}}setError(message)}
   finally{setDeleting(null)}
  }
  return <section className="admin-inbox admin-student-directory"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT DATABASE / ACCOUNTS</span><h2>Databaza e studentëve</h2><p>Menaxho llogaritë studentore, të dhënat dhe statusin e tyre.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{rows.length} studentë</span><button type="button" onClick={()=>void load()}>Rifresko</button></div></div>
