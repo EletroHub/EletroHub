@@ -138,17 +138,16 @@ function Home() {
         <label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekte, teknologji, ide..."/><kbd>↵</kbd></label>
         <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><span><Globe2 size={15}/> Një hapësirë për dije dhe bashkëpunim</span></div>
       </div>
-      <div className="hero-art" aria-hidden="true">
-        <div className="art-glow"/>
-        <div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/>
-        <div className="art-window">
-          <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>WEB STUDENT FOR ENGINEERING / DISCOVER</span><Orbit size={15}/></div>
-          <div className="window-body"><div className="window-kicker">ENGINEERING KNOWLEDGE HUB</div><div className="window-title">Learn today<br/><em>engineer tomorrow.</em></div><div className="window-lines"><i/><i/><i/></div>
-            <div className="window-preview-row"><div className="mini-preview mini-one"><Code2 size={22}/></div><div className="mini-preview mini-two"><Layers3 size={22}/></div><div className="mini-preview mini-three"><Globe2 size={22}/></div></div>
-            <div className="window-foot"><span>ENGINEERING / STUDY / INNOVATION</span><span>001 — ∞</span></div>
-          </div>
+      <div className="hero-art math-art" aria-hidden="true">
+        <div className="math-art-heading"><span>ENGINEERING / MATHEMATICS</span><b>∴</b></div>
+        <div className="math-art-grid">
+          <div className="math-tile math-tile-large"><span>∑</span><small>ANALYSIS</small></div>
+          <div className="math-tile"><span>π</span><small>GEOMETRY</small></div>
+          <div className="math-tile"><span>∫</span><small>CALCULUS</small></div>
+          <div className="math-tile"><span>λ</span><small>ENGINEERING</small></div>
+          <div className="math-tile math-tile-wide"><span>f(x) = ax² + bx + c</span><small>THINK · SOLVE · CREATE</small></div>
         </div>
-        <div className="floating-chip chip-top"><Sparkles size={14}/> IDEAS START HERE</div><div className="floating-chip chip-bottom"><span className="chip-pulse"/> OPEN SOURCE / OPEN POSSIBILITIES</div>
+        <div className="math-art-footer"><span>VECTORBASE FOR ENGINEERING</span><span>01 / 04</span></div>
       </div>
       <div className="hero-bottom"><span>01 / DISCOVER</span><span>02 / EXPLORE</span><span>03 / CREATE</span><span className="scroll-cue">SCROLL TO EXPLORE ↓</span></div>
     </section>
