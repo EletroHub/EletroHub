@@ -1,14 +1,14 @@
 {
   "id": "/admin-app",
-  "name": "WEBVAULT Admin",
-  "short_name": "WV Admin",
-  "description": "Paneli privat i administrimit të WEBVAULT",
+  "name": "Vector Base Admin",
+  "short_name": "Vector Base",
+  "description": "Paneli i administratorit të Vector Base for Engineering",
   "start_url": "/admin-app",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#080a0e",
-  "theme_color": "#080a0e",
+  "background_color": "#050b19",
+  "theme_color": "#07152d",
   "icons": [
     {
       "src": "/admin-icon.svg",
