@@ -245,8 +245,8 @@ export function StudentFeatures() {
    const {data:profileData,error:profileError}=await client.from('student_profiles').select('*').eq('user_id',activeUser.id).maybeSingle();
    if(profileError)throw profileError;if(!profileData||profileData.approved!==true)throw new Error('Grupi është i hapur për studentët me llogari aktive.');
    setStudent(activeUser);setProfile(profileData as Profile);
-   const {data,error}=await client.from('student_group_messages').select('*').order('created_at',{ascending:true}).limit(150);
-   if(error)throw error;setGroupMessages((data||[]) as any[]);
+   const {data,error}=await client.from('student_group_messages').select('*').order('created_at',{ascending:false}).limit(150);
+   if(error)throw error;setGroupMessages(((data||[]) as any[]).reverse());
   }catch(e:any){setGroupError(e?.message||'Grupi nuk u hap. Provo përsëri.')}
   finally{setGroupBusy(false)}
  }
