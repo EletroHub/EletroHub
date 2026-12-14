@@ -12,7 +12,7 @@ const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landin
 
 function Header() {
   return <header className="header">
-    <Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link>
+    <Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>VECTORBASE <span className="brand-light">FOR ENGINEERING</span></span></Link>
     <nav className="site-navigation"><NavLink to="/">Eksploro</NavLink><a href="/#categories">Kategoritë</a><a href="/#about">Rreth nesh</a><details className="site-more-menu"><summary aria-label="Më shumë"><MoreVertical size={19}/></summary><div className="site-more-popover"><Link to="/admin"><LogIn size={15}/> Hyrja e administratorit</Link></div></details></nav>
     
   </header>
@@ -20,11 +20,11 @@ function Header() {
 function Footer() {
   return <footer id="about" className="footer">
     <div className="footer-main">
-      <div className="footer-brand"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={18}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link><p>Një arkiv digjital për ide të mëdha.<br/>Zbulo. Mëso. Ndërto.</p></div>
+      <div className="footer-brand"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={18}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link><p>Njohuri që frymëzojnë, ide që transformojnë.<br/>Mëso. Krijo. Inovo.</p></div>
       <div className="footer-links"><span className="footer-label">PLATFORMA</span><a href="/#categories">Koleksioni</a></div>
       <div className="footer-links"><span className="footer-label">KONCEPTI</span><span>Projekte të kuruara</span><span>Burime të hapura</span></div>
     </div>
-    <div className="footer-bottom"><span>© {new Date().getFullYear()} WEB STUDENT FOR ENGINEERING</span><span className="ownership">Created by <b>Ledjan Bitri</b> &amp; <b>Klodjan Kopaçi</b>. All rights reserved.</span><span className="footer-status"><i/> PLATFORM ONLINE</span></div>
+    <div className="footer-bottom"><span>© {new Date().getFullYear()} VECTORBASE FOR ENGINEERING</span><span className="ownership">Created by <b>Ledjan Bitri</b> &amp; <b>Klodjan Kopaçi</b>. All rights reserved.</span><span className="footer-status"><i/> PLATFORM ONLINE</span></div>
   </footer>
 }
 function Card({p,index}:{p:Project;index:number}) {
@@ -132,29 +132,29 @@ function Home() {
   return <>
     <section className="hero">
       <div className="hero-grid"/>
-      <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot"/> ARKIVA E PROJEKTEVE DIGJITALE <span className="eyebrow-line"/></div>
-        <h1>Ide që bëhen<br/><em>realitet digjital.</em></h1>
-        <p className="hero-description">WEB STUDENT FOR ENGINEERING është një hapësirë ku studentët mund të gjejnë leksione, materiale seminaresh dhe teza provimesh të viteve të ndryshme. Në fazën e parë, materialet do të organizohen sipas lëndëve të vitit të parë të Inxhinierisë Elektronike: Fizikë 1, Algjebër dhe Gjeometri Analitike, Elemente Informatike dhe Analizë Matematike 1. Për semestrin e dytë, koleksioni do të zgjerohet edhe me materiale për lëndët e tjera.</p>
+      <div className="hero-copy"><div className="eyebrow"><span className="eyebrow-dot"/> PLATFORMË AKADEMIKE INXHINIERIKE <span className="eyebrow-line"/></div>
+        <h1>Njohuri që frymëzojnë,<br/><em>ide që transformojnë.</em></h1>
+        <p className="hero-description">Një platformë akademike për studentët e inxhinierisë në Shqipëri. Gjej leksione, seminare, ushtrime dhe teza provimesh të organizuara sipas degës, vitit dhe lëndës. Burimi yt i dijes, nga viti i parë deri në përfundimin e studimeve.</p>
         <label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekte, teknologji, ide..."/><kbd>↵</kbd></label>
-        <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><span><Globe2 size={15}/> Burime nga komuniteti open-source</span></div>
+        <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><span><Globe2 size={15}/> Një hapësirë për dije dhe bashkëpunim</span></div>
       </div>
       <div className="hero-art" aria-hidden="true">
         <div className="art-glow"/>
         <div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/>
         <div className="art-window">
           <div className="window-top"><div className="window-dots"><i/><i/><i/></div><span>WEB STUDENT FOR ENGINEERING / DISCOVER</span><Orbit size={15}/></div>
-          <div className="window-body"><div className="window-kicker">YOUR NEXT BIG IDEA</div><div className="window-title">Build beyond<br/><em>the ordinary.</em></div><div className="window-lines"><i/><i/><i/></div>
+          <div className="window-body"><div className="window-kicker">ENGINEERING KNOWLEDGE HUB</div><div className="window-title">Learn today<br/><em>engineer tomorrow.</em></div><div className="window-lines"><i/><i/><i/></div>
             <div className="window-preview-row"><div className="mini-preview mini-one"><Code2 size={22}/></div><div className="mini-preview mini-two"><Layers3 size={22}/></div><div className="mini-preview mini-three"><Globe2 size={22}/></div></div>
-            <div className="window-foot"><span>CURATED DIGITAL PROJECTS</span><span>001 — ∞</span></div>
+            <div className="window-foot"><span>ENGINEERING / STUDY / INNOVATION</span><span>001 — ∞</span></div>
           </div>
         </div>
         <div className="floating-chip chip-top"><Sparkles size={14}/> IDEAS START HERE</div><div className="floating-chip chip-bottom"><span className="chip-pulse"/> OPEN SOURCE / OPEN POSSIBILITIES</div>
       </div>
       <div className="hero-bottom"><span>01 / DISCOVER</span><span>02 / EXPLORE</span><span>03 / CREATE</span><span className="scroll-cue">SCROLL TO EXPLORE ↓</span></div>
     </section>
-    <div className="ticker"><div>DISCOVER <i>✳</i> BUILD <i>✳</i> CREATE <i>✳</i> REPEAT <i>✳</i> DISCOVER <i>✳</i> BUILD <i>✳</i> CREATE <i>✳</i> REPEAT <i>✳</i></div></div>
-    <StudyLibrary/><StudentFeatures/>
-    <main id="categories" className="catalog"><div className="section-intro"><div><div className="section-kicker">01 — THE COLLECTION</div><h2>Gjej pikën <em>e nisjes.</em></h2><p>Një koleksion që rritet vazhdimisht me projekte dhe ide të reja.</p></div><div className="collection-count"><b>{String(items.length).padStart(2,'0')}</b><span>PROJEKTE<br/>NË ARKIV</span></div></div>
+    <div className="ticker"><div>LEARN <i>✳</i> EXPLORE <i>✳</i> CREATE <i>✳</i> ENGINEER <i>✳</i> LEARN <i>✳</i> EXPLORE <i>✳</i> CREATE <i>✳</i> ENGINEER <i>✳</i></div></div>
+    <section className="branch-overview"><div className="section-kicker">01 — FUSHAT E STUDIMIT</div><div className="branch-overview-head"><h2>Një platformë për <em>katër degë.</em></h2><p>Materiale akademike të organizuara për studentët e të gjitha degëve dhe viteve të studimit.</p></div><div className="branch-overview-grid"><article><Code2/><span>01</span><h3>Inxhinieri Elektronike</h3></article><article><Layers3/><span>02</span><h3>Inxhinieri Informatike</h3></article><article><Globe2/><span>03</span><h3>Inxhinieri Telekomunikacioni</h3></article><article><Orbit/><span>04</span><h3>Inxhinieri Elektrike</h3></article></div><div className="branch-years"><span>ORGANIZUAR SIPAS VITEVE</span><b>VITI I</b><b>VITI II</b><b>VITI III</b><b>VITI IV</b></div></section><StudyLibrary/><StudentFeatures/>
+    <main id="categories" className="catalog"><div className="section-intro"><div><div className="section-kicker">01 — THE COLLECTION</div><h2>Ide që marrin <em>formë.</em></h2><p>Eksploro projekte dhe krijime teknologjike nga komuniteti inxhinierik.</p></div><div className="collection-count"><b>{String(items.length).padStart(2,'0')}</b><span>PROJEKTE<br/>NË ARKIV</span></div></div>
       <div className="catalog-toolbar"><div className="filters">{categories.map(c=><button className={cat===c?'active':''} key={c} onClick={()=>setCat(c)}>{c}</button>)}</div><span className="result-count">{filtered.length} REZULTATE <i/></span></div>
       {!isSupabaseConfigured&&<p className="notice">Konfigurimi i Supabase mungon. Shto çelësat në variablat e mjedisit.</p>}{error&&<p className="notice error">{error}</p>}
       {loading?<p className="empty">Duke ngarkuar koleksionin...</p>:filtered.length?<div className="grid">{filtered.map((p,i)=><Card key={p.id} p={p} index={i}/>)}</div>:<div className="empty"><Layers3 size={32}/><h3>Koleksioni po pret projektet e para.</h3><p>Projektet e aprovuara në Supabase do të shfaqen automatikisht këtu.</p></div>}
