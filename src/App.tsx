@@ -192,13 +192,15 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  async function createStudySubject(e:FormEvent){e.preventDefault();if(!supabase||!subjectDraftName.trim())return;setSubjectBusy(true);setSubjectMessage('');const sameGroup=subjects.filter(x=>x.branch===subjectDraftBranch&&x.study_year===Number(subjectDraftYear)&&x.semester===Number(subjectDraftSemester));const {data,error}=await supabase.from('study_subjects').insert({name:subjectDraftName.trim(),branch:subjectDraftBranch,study_year:Number(subjectDraftYear),semester:Number(subjectDraftSemester),sort_order:sameGroup.length+1,is_active:true}).select('id,name,semester,sort_order,branch,study_year').single();if(error)setSubjectMessage('Lënda nuk u krijua: '+error.message);else{setSubjects(rows=>[...rows,data as StudySubject]);setSubjectId(data.id);setSubjectDraftName('');setSubjectMessage('Lënda u shtua. Tani mund të ngarkosh leksione, seminare dhe teza për të.')}setSubjectBusy(false)}
  async function deleteStudySubject(subject:StudySubject){
   if(!supabase||deletingSubjectId)return
-  const linked=documents.filter(doc=>doc.subject_id===subject.id)
+  const {data:linkedRows,error:linkedError}=await supabase.from('study_materials').select('id,storage_path').eq('subject_id',subject.id)
+  if(linkedError){setSubjectMessage('Nuk u kontrolluan materialet e lëndës: '+linkedError.message);return}
+  const linked=linkedRows||[]
   const confirmed=window.confirm('A dëshiron të fshish lëndën “'+subject.name+'” për '+subject.branch+', vitin '+subject.study_year+', semestrin '+subject.semester+'?\n\nDo të fshihen përgjithmonë edhe '+linked.length+' materiale të lidhura (leksione, seminare dhe teza). Ky veprim nuk mund të zhbëhet.')
   if(!confirmed)return
   setDeletingSubjectId(subject.id);setSubjectMessage('')
   const {error}=await supabase.from('study_subjects').delete().eq('id',subject.id)
   if(error){setSubjectMessage('Lënda nuk u fshi: '+error.message);setDeletingSubjectId(null);return}
-  const paths=linked.map(doc=>doc.storage_path).filter((path):path is string=>!!path)
+  const paths=linked.map((doc:any)=>doc.storage_path).filter((path:any):path is string=>!!path)
   let storageWarning=''
   for(let i=0;i<paths.length;i+=1000){
    const {error:storageError}=await supabase.storage.from('study-materials').remove(paths.slice(i,i+1000))
