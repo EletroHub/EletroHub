@@ -514,3 +514,22 @@
 .admin-message-launch{position:relative!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;z-index:1!important;box-shadow:none!important}
 .admin-message-window{position:fixed!important;z-index:220!important;top:50%!important;right:auto!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px))!important;height:min(650px,calc(100dvh - 32px))!important;max-height:calc(100dvh - 32px)!important;inset:auto!important;border:1px solid #52634b!important}
 @media(max-width:700px){.admin-message-window{top:10px!important;right:10px!important;bottom:10px!important;left:10px!important;transform:none;width:auto!important;height:auto!important;max-height:none!important}}
+
+
+/* Vectorbase academic homepage — branch overview */
+.branch-overview{position:relative;padding:clamp(54px,8vw,100px) max(6vw,calc((100vw - 1240px)/2));border-bottom:1px solid var(--line,rgba(120,140,170,.18));background:linear-gradient(145deg,rgba(16,42,62,.42),rgba(8,17,31,.1))}
+.branch-overview-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin:12px 0 30px}
+.branch-overview-head h2{max-width:620px;margin:0;font:700 clamp(30px,5vw,54px)/1.08 var(--display);letter-spacing:-2px}
+.branch-overview-head h2 em{color:var(--accent,#6be4d0);font-style:normal}
+.branch-overview-head p{max-width:380px;margin:0;color:var(--muted,#91a0b4);font-size:14px;line-height:1.7}
+.branch-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.branch-overview-grid article{position:relative;display:flex;min-height:170px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;padding:20px;border:1px solid var(--line,rgba(120,140,170,.2));border-radius:15px;background:linear-gradient(145deg,rgba(22,48,67,.68),rgba(10,20,35,.78));transition:transform .2s,border-color .2s}
+.branch-overview-grid article:hover{transform:translateY(-4px);border-color:var(--accent,#6be4d0)}
+.branch-overview-grid article>svg{width:25px;height:25px;color:var(--accent,#6be4d0)}
+.branch-overview-grid article>span{position:absolute;top:18px;right:18px;color:var(--muted,#8191a5);font:11px var(--mono)}
+.branch-overview-grid article h3{max-width:210px;margin:0;font:600 17px/1.35 var(--display)}
+.branch-years{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+.branch-years span{margin-right:auto;color:var(--muted,#91a0b4);font:10px var(--mono);letter-spacing:1px}
+.branch-years b{padding:9px 13px;border:1px solid var(--line,rgba(120,140,170,.2));border-radius:8px;color:var(--text,#e9f1fb);font:600 10px var(--mono);letter-spacing:.5px}
+@media(max-width:850px){.branch-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){.branch-overview{padding:48px 20px}.branch-overview-grid article{min-height:145px;padding:15px}.branch-overview-grid article h3{font-size:15px}.branch-years{gap:7px}.branch-years span{width:100%;margin:0 0 5px}.branch-years b{flex:1;text-align:center;padding:9px 5px}}
