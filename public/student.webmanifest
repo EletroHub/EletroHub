@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Vectorbase for Engineering",
+  "short_name": "Vectorbase",
+  "description": "Platformë akademike për studentët e inxhinierisë në Shqipëri.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080a0e",
+  "theme_color": "#080a0e",
+  "icons": [
+    {
+      "src": "/student-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
