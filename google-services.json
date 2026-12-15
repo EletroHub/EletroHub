@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "131136156412",
+    "project_id": "vectorbase-325ac",
+    "storage_bucket": "vectorbase-325ac.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131136156412:android:2c8b7494aa5bc07a755d79",
+        "android_client_info": {
+          "package_name": "com.vectorbase.student"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAGXeLDzeGqfZ_Sk1WVnAKOzHBPFIszlw8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131136156412:android:d1086c67421c95f7755d79",
+        "android_client_info": {
+          "package_name": "com.webvault.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAGXeLDzeGqfZ_Sk1WVnAKOzHBPFIszlw8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
