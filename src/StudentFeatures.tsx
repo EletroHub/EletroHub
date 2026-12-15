@@ -171,7 +171,8 @@ export function StudentFeatures() {
  useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile)};client.auth.getSession().then(({data})=>syncProfile(data.session?.user||null));const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
  useEffect(()=>{
   const native=(window as any).Capacitor?.isNativePlatform?.()
-  if(!native||!student?.id||!studentSupabase)return
+  const client=studentSupabase
+  if(!native||!student?.id||!client)return
   let active=true
   const listeners:{remove:()=>Promise<void>}[]=[]
   const setup=async()=>{
@@ -186,7 +187,7 @@ export function StudentFeatures() {
     }
     listeners.push(await PushNotifications.addListener('registration',async token=>{
      if(!active)return
-     const {error}=await studentSupabase.functions.invoke('register-student-push',{body:{token:token.value}})
+     const {error}=await client.functions.invoke('register-student-push',{body:{token:token.value}})
      if(error){setPushStatus('Nuk u regjistrua pajisja: '+error.message);return}
      setPushStatus('Njoftimet janë aktive në këtë pajisje.')
     }))
