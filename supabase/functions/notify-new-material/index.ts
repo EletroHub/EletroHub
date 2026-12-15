@@ -5,7 +5,7 @@ function esc(v:unknown){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;"
 function b64url(input: Uint8Array | string) {
  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
  let binary = ""; for (const b of bytes) binary += String.fromCharCode(b);
- return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+ return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function pemToBytes(pem: string) {
  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
@@ -23,7 +23,8 @@ async function firebaseAccessToken(sa: any) {
  const data = await response.json(); if (!response.ok || !data.access_token) throw new Error(data.error_description || data.error || "Firebase OAuth failed");
  return data.access_token as string;
 }
-\nDeno.serve(async(req:Request)=>{
+
+Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response("Method not allowed",{status:405,headers:cors});
  const brevoKey=Deno.env.get("BREVO_API_KEY"),from=Deno.env.get("EMAIL_FROM"),url=Deno.env.get("SUPABASE_URL");
