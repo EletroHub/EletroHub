@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-router-dom'
-import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical } from 'lucide-react'
+import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical, Download, CheckCircle2 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { studentSupabase } from './lib/studentSupabase'
 import { getApprovedProjects } from './lib/projects'
@@ -10,10 +10,57 @@ import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectM
 
 const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landing page', 'Blog', 'SaaS']
 
+
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted'|'dismissed' }> }
+
+function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
+  const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null)
+  const [installed,setInstalled]=useState(false)
+  const [message,setMessage]=useState('')
+  useEffect(()=>{
+    const standalone=window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone===true
+    setInstalled(standalone)
+    const onBeforeInstall=(event:Event)=>{
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+      setMessage('')
+    }
+    const onInstalled=()=>{
+      setInstalled(true)
+      setInstallPrompt(null)
+      setMessage('Vectorbase u instalua me sukses.')
+    }
+    window.addEventListener('beforeinstallprompt',onBeforeInstall)
+    window.addEventListener('appinstalled',onInstalled)
+    return ()=>{
+      window.removeEventListener('beforeinstallprompt',onBeforeInstall)
+      window.removeEventListener('appinstalled',onInstalled)
+    }
+  },[])
+  async function install(){
+    if(installed)return
+    if(!installPrompt){
+      setMessage('Instalimi automatik nuk është ende i disponueshëm në këtë shfletues. Provoje nga Chrome në Android dhe sigurohu që faqja është hapur me internet.')
+      return
+    }
+    await installPrompt.prompt()
+    const choice=await installPrompt.userChoice
+    setInstallPrompt(null)
+    if(choice.outcome==='accepted')setMessage('Po instalohet Vectorbase for Engineering…')
+  }
+  return <div className={compact?'student-install-wrap compact':'student-install-wrap'}>
+    <button type="button" className="student-install-button" onClick={install} disabled={installed}>
+      {installed?<CheckCircle2 size={16}/>:<Download size={16}/>}
+      {installed?'Aplikacioni u instalua':compact?'Shkarko aplikacionin':'Instalo aplikacionin'}
+    </button>
+    {message&&<small className="student-install-message" role="status">{message}</small>}
+  </div>
+}
+
 function Header() {
   return <header className="header">
     <Link to="/" className="brand"><span className="brand-mark"><Layers3 size={19}/></span><span>VECTORBASE <span className="brand-light">FOR ENGINEERING</span></span></Link>
-    <nav className="site-navigation"><NavLink to="/">Eksploro</NavLink><a href="/#categories">Kategoritë</a><a href="/#about">Rreth nesh</a><details className="site-more-menu"><summary aria-label="Më shumë"><MoreVertical size={19}/></summary><div className="site-more-popover"><Link to="/admin"><LogIn size={15}/> Hyrja e administratorit</Link></div></details></nav>
+    <nav className="site-navigation"><NavLink to="/">Eksploro</NavLink><a href="/#categories">Kategoritë</a><a href="/#about">Rreth nesh</a><details className="site-more-menu"><summary aria-label="Më shumë"><MoreVertical size={19}/></summary><div className="site-more-popover"><Link to="/admin"><LogIn size={15}/> Hyrja e administratorit</Link></div></details><StudentAppInstallButton compact/></nav>
     
   </header>
 }
@@ -136,7 +183,7 @@ function Home() {
         <h1>Njohuri që frymëzojnë,<br/><em>ide që transformojnë.</em></h1>
         <p className="hero-description">Një platformë akademike për studentët e inxhinierisë në Shqipëri. Gjej leksione, seminare, ushtrime dhe teza provimesh të organizuara sipas degës, vitit dhe lëndës. Burimi yt i dijes, nga viti i parë deri në përfundimin e studimeve.</p>
         <label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekte, teknologji, ide..."/><kbd>↵</kbd></label>
-        <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><span><Globe2 size={15}/> Një hapësirë për dije dhe bashkëpunim</span></div>
+        <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><StudentAppInstallButton/><span><Globe2 size={15}/> Një hapësirë për dije dhe bashkëpunim</span></div>
       </div>
       <div className="hero-art math-art" aria-hidden="true">
         <div className="math-art-heading"><span>ENGINEERING / MATHEMATICS</span><b>∴</b></div>
