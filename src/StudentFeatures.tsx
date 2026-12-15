@@ -185,6 +185,15 @@ export function StudentFeatures() {
      if(active)setPushStatus(permission.receive==='denied'?'Leja e njoftimeve është çaktivizuar te cilësimet e telefonit.':'Leja e njoftimeve nuk u dha.')
      return
     }
+    await PushNotifications.createChannel({
+     id:'student_materials',
+     name:'Materiale të reja',
+     description:'Njoftime për leksione, seminare dhe teza të reja.',
+     importance:5,
+     visibility:1,
+     sound:'default',
+     vibration:true
+    })
     listeners.push(await PushNotifications.addListener('registration',async token=>{
      if(!active)return
      const {error}=await client.functions.invoke('register-student-push',{body:{token:token.value}})
