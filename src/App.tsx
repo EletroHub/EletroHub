@@ -11,49 +11,14 @@ import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectM
 const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landing page', 'Blog', 'SaaS']
 
 
-type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted'|'dismissed' }> }
-
 function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
-  const [installPrompt,setInstallPrompt]=useState<InstallPromptEvent|null>(null)
-  const [installed,setInstalled]=useState(false)
-  const [message,setMessage]=useState('')
-  useEffect(()=>{
-    const standalone=window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone===true
-    setInstalled(standalone)
-    const onBeforeInstall=(event:Event)=>{
-      event.preventDefault()
-      setInstallPrompt(event as InstallPromptEvent)
-      setMessage('')
-    }
-    const onInstalled=()=>{
-      setInstalled(true)
-      setInstallPrompt(null)
-      setMessage('Vectorbase u instalua me sukses.')
-    }
-    window.addEventListener('beforeinstallprompt',onBeforeInstall)
-    window.addEventListener('appinstalled',onInstalled)
-    return ()=>{
-      window.removeEventListener('beforeinstallprompt',onBeforeInstall)
-      window.removeEventListener('appinstalled',onInstalled)
-    }
-  },[])
-  async function install(){
-    if(installed)return
-    if(!installPrompt){
-      setMessage('Instalimi automatik nuk është ende i disponueshëm në këtë shfletues. Provoje nga Chrome në Android dhe sigurohu që faqja është hapur me internet.')
-      return
-    }
-    await installPrompt.prompt()
-    const choice=await installPrompt.userChoice
-    setInstallPrompt(null)
-    if(choice.outcome==='accepted')setMessage('Po instalohet Vectorbase for Engineering…')
-  }
+  const apkUrl='https://github.com/EletroHub/EletroHub/releases/download/student-apk/Vectorbase-Student.apk'
   return <div className={compact?'student-install-wrap compact':'student-install-wrap'}>
-    <button type="button" className="student-install-button" onClick={install} disabled={installed}>
-      {installed?<CheckCircle2 size={16}/>:<Download size={16}/>}
-      {installed?'Aplikacioni u instalua':compact?'Shkarko aplikacionin':'Instalo aplikacionin'}
-    </button>
-    {message&&<small className="student-install-message" role="status">{message}</small>}
+    <a className="student-install-button" href={apkUrl} download="Vectorbase-Student.apk">
+      <Download size={16}/>
+      {compact?'Shkarko aplikacionin':'Shkarko aplikacionin Android'}
+    </a>
+    {!compact&&<small className="student-install-message" role="note">Shkarko APK-në dhe hape për ta instaluar. Nëse je brenda Instagramit, zgjidh “Open in Chrome” nëse shkarkimi nuk nis.</small>}
   </div>
 }
 
