@@ -8,6 +8,7 @@ on:
       - 'public/**'
       - 'package.json'
       - 'capacitor.config.ts'
+      - 'google-services.json'
       - '.github/workflows/student-android-apk.yml'
     branches: [main]
 
@@ -32,6 +33,8 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
+      - name: Add Firebase Android configuration
+        run: cp google-services.json android/app/google-services.json
       - name: Sync native project
         run: npx cap sync android
       - name: Build debug APK
