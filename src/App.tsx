@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-router-dom'
-import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical, Download, CheckCircle2, Menu, X, Home as HomeIcon, FolderOpen, PlusCircle, Users, UserCircle, Settings, Bell, Wrench, ClipboardList, ChevronRight, Zap, Radio, Cpu, Calculator, MessageCircle } from 'lucide-react'
+import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical, Download, CheckCircle2, Menu, X, Home as HomeIcon, FolderOpen, PlusCircle, Users, UserCircle, Settings, Bell, Wrench, ClipboardList, ChevronRight, Zap, Radio, Cpu, Calculator, MessageCircle, FileText, UploadCloud, Clock, Trash2 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { studentSupabase } from './lib/studentSupabase'
 import { getApprovedProjects } from './lib/projects'
@@ -338,19 +338,69 @@ function Admin({standalone=false}:{standalone?:boolean}) {
 }
 
 
-type NativePage = 'home'|'materials'|'lectures'|'seminars'|'exams'|'projects'|'tasks'|'tools'|'community'|'profile'|'notifications'
+type NativePage = 'home'|'materials'|'projects'|'tasks'|'tools'|'community'|'profile'|'contributions'
 const nativeNavigation = [
  {id:'home' as NativePage,label:'Kreu',icon:HomeIcon,group:'KRYESORE'},
  {id:'materials' as NativePage,label:'Materialet studentore',icon:BookOpen,group:'STUDIMI'},
- {id:'seminars' as NativePage,label:'Seminare',icon:ClipboardList,group:'STUDIMI'},
- {id:'exams' as NativePage,label:'Teza provimesh',icon:GraduationCap,group:'STUDIMI'},
- {id:'projects' as NativePage,label:'Projektet',icon:FolderOpen,group:'KRIJIMI'},
- {id:'tasks' as NativePage,label:'Detyrat',icon:PlusCircle,group:'KRIJIMI'},
- {id:'tools' as NativePage,label:'Mjete inxhinierike',icon:Wrench,group:'KRIJIMI'},
- {id:'community' as NativePage,label:'Grupi dhe komunikimi',icon:Users,group:'KOMUNITETI'},
- {id:'notifications' as NativePage,label:'Njoftimet',icon:Bell,group:'KOMUNITETI'},
- {id:'profile' as NativePage,label:'Profili dhe cilësimet',icon:UserCircle,group:'LLOGARIA'},
+ {id:'contributions' as NativePage,label:'Kontribuo materiale',icon:UploadCloud,group:'STUDIMI'},
+ {id:'projects' as NativePage,label:'Projektet',icon:FolderOpen,group:'STUDIMI'},
+ {id:'tasks' as NativePage,label:'Detyrat për studentët',icon:PlusCircle,group:'KOMUNITETI'},
+ {id:'tools' as NativePage,label:'Mjete inxhinierike',icon:Wrench,group:'MJETET'},
+ {id:'community' as NativePage,label:'Grupi dhe administratori',icon:Users,group:'KOMUNITETI'},
+ {id:'profile' as NativePage,label:'Profili',icon:UserCircle,group:'LLOGARIA'},
 ]
+function StudentContributions(){
+ const [student,setStudent]=useState<any>(null),[rows,setRows]=useState<any[]>([])
+ const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[kind,setKind]=useState('document'),[subject,setSubject]=useState(''),[file,setFile]=useState<File|null>(null)
+ const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[notice,setNotice]=useState('')
+ const load=async()=>{
+  if(!studentSupabase)return
+  setLoading(true)
+  try{
+   const {data:{user}}=await studentSupabase.auth.getUser()
+   if(!user){setStudent(null);setRows([]);setNotice('Hyr në llogarinë studentore për të ndarë materiale.');return}
+   const {data:profile}=await studentSupabase.from('student_profiles').select('full_name,branch,study_year,approved').eq('user_id',user.id).maybeSingle()
+   setStudent(profile?{...profile,id:user.id}:null)
+   if(!profile?.approved){setRows([]);setNotice('Kjo hapësirë është për studentët me llogari aktive.');return}
+   const {data,error}=await studentSupabase.from('student_contributions').select('*').or('status.eq.approved,user_id.eq.'+user.id).order('created_at',{ascending:false}).limit(60)
+   if(error)throw error
+   setRows(data||[]);setNotice('')
+  }catch(e:any){setNotice(e?.message||'Nuk u ngarkuan materialet.')}
+  finally{setLoading(false)}
+ }
+ useEffect(()=>{void load();const sub=studentSupabase?.auth.onAuthStateChange(()=>{void load()}).data.subscription;return()=>sub?.unsubscribe()},[])
+ const submit=async(e:FormEvent)=>{
+  e.preventDefault();if(!studentSupabase||!student?.id||!file||!title.trim())return
+  if(file.size>50*1024*1024){setNotice('Skedari nuk mund të jetë mbi 50 MB.');return}
+  setBusy(true);setNotice('')
+  try{
+   const {data:{user}}=await studentSupabase.auth.getUser();if(!user)throw new Error('Sesioni ka përfunduar. Hyr përsëri.')
+   const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path='student-contributions/'+user.id+'/'+crypto.randomUUID()+'-'+safe
+   const {error:uploadError}=await studentSupabase.storage.from('study-materials').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'})
+   if(uploadError)throw uploadError
+   const url=studentSupabase.storage.from('study-materials').getPublicUrl(path).data.publicUrl
+   const {error}=await studentSupabase.from('student_contributions').insert({user_id:user.id,title:title.trim(),description:description.trim()||null,contribution_type:kind,subject_name:subject.trim()||null,branch:student.branch||null,study_year:student.study_year||null,file_url:url,storage_path:path,original_file_name:file.name,status:'pending'})
+   if(error){await studentSupabase.storage.from('study-materials').remove([path]);throw error}
+   setTitle('');setDescription('');setSubject('');setFile(null);setNotice('Materiali u dërgua për shqyrtim. Do të shfaqet për të gjithë pas miratimit.')
+   await load()
+  }catch(e:any){setNotice(e?.message||'Ngarkimi dështoi.')}
+  finally{setBusy(false)}
+ }
+ return <section className="native-page-section native-contributions">
+  <div className="native-section-title"><span className="native-kicker">NDIHMËSO KOMUNITETIN</span><h2>Ndaj njohuritë e tua</h2><p>Ngarko leksione, seminare, dokumente ose projekte që mund t’u vlejnë studentëve të tjerë.</p></div>
+  {!student&&<p className="native-task-notice">{notice||'Hyr me llogarinë studentore për të kontribuar.'}</p>}
+  {student?.approved&&<form className="native-task-form" onSubmit={submit}>
+   <label>Titulli<input required maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="p.sh. Leksionet e Fizikës 1"/></label>
+   <div className="native-task-form-row"><label>Lloji<select value={kind} onChange={e=>setKind(e.target.value)}><option value="document">Dokument</option><option value="lecture">Leksion</option><option value="seminar">Seminar</option><option value="project">Projekt</option></select></label><label>Lënda<input maxLength={100} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="p.sh. Fizikë 1"/></label></div>
+   <label>Përshkrimi<textarea rows={3} maxLength={1000} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Çfarë përmban materiali?"/></label>
+   <label>Dokumenti (PDF, Word, PowerPoint, imazh ose ZIP)<input type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+   {file&&<small className="native-file-picked"><FileText size={14}/>{file.name} · {(file.size/1024/1024).toFixed(1)} MB</small>}
+   <button className="native-primary-action" type="submit" disabled={busy||!file}>{busy?'Duke ngarkuar…':<><UploadCloud size={17}/> Dërgo për miratim</>}</button>
+  </form>}
+  {notice&&<p className="native-task-notice">{notice}</p>}
+  <div className="native-contribution-list"><h3>Materialet e komunitetit</h3>{loading?<p className="native-empty">Po ngarkohen materialet…</p>:rows.length?rows.map(row=><article className="native-contribution-row" key={row.id}><span className="native-contribution-icon"><FileText/></span><div><b>{row.title}</b><small>{row.subject_name||row.contribution_type} · {row.branch||'Inxhinieri'} · {row.status==='approved'?'I publikuar':row.status==='pending'?'Në pritje':'Nuk u miratua'}</small></div>{row.status==='approved'?<a href={row.file_url} target="_blank" rel="noreferrer" aria-label="Hap materialin"><Download size={18}/></a>:<Clock size={17}/>}</article>):<p className="native-empty">Ende nuk ka materiale të publikuara nga studentët.</p>}</div>
+ </section>
+}
 function EngineeringTools(){
  const [voltage,setVoltage]=useState('12'),[resistance,setResistance]=useState('1000'),[current,setCurrent]=useState('0.012')
  const [frequency,setFrequency]=useState('1000')
