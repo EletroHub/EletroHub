@@ -183,7 +183,7 @@ function Detail() {
 }
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'group'|'documents'|'upload'>('overview')
+ const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'group'|'documents'|'upload'|'contributions'>('overview')
  const openAdminMessages=(conversationId?:string)=>{window.location.hash='admin-messages'+(conversationId?'?conversation='+encodeURIComponent(conversationId):'');setAdminTab('messages')}
  const [subjects,setSubjects]=useState<StudySubject[]>(defaultAdminSubjects),[subjectId,setSubjectId]=useState(defaultAdminSubjects[0].id),[materialType,setMaterialType]=useState<'lecture'|'seminar'|'exam'>('lecture')
  const [subjectDraftName,setSubjectDraftName]=useState(''),[subjectDraftBranch,setSubjectDraftBranch]=useState('Inxhinieri Elektronike'),[subjectDraftYear,setSubjectDraftYear]=useState('1'),[subjectDraftSemester,setSubjectDraftSemester]=useState('1'),[subjectMessage,setSubjectMessage]=useState(''),[subjectBusy,setSubjectBusy]=useState(false),[deletingSubjectId,setDeletingSubjectId]=useState<string|null>(null)
@@ -315,11 +315,12 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  {!isSupabaseConfigured&&<p className="notice error">Supabase nuk është konfiguruar në këtë publikim. Kontrollo variablat VITE_SUPABASE_URL dhe VITE_SUPABASE_PUBLISHABLE_KEY në Netlify.</p>}
  {admin?<><section className="admin-box admin-welcome"><div><p>Je identifikuar si administrator.</p><span className="admin-session-label">ADMINISTRATOR · SESION AKTIV</span></div><button type="button" onClick={logout}><LogOut size={16}/> Dil</button></section>
  <nav className="admin-section-nav" aria-label="Seksionet e administratorit">
-  {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['group','Grupi'],['documents','Dokumentet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
+  {([['overview','Përmbledhje'],['students','Studentët'],['projects','Projektet'],['messages','Mesazhet'],['group','Grupi'],['documents','Dokumentet'],['contributions','Kontributet'],['upload','Ngarko']] as const).map(([key,label])=><button type="button" key={key} className={adminTab===key?'active':''} onClick={()=>setAdminTab(key)}>{label}</button>)}
  </nav>
  {adminTab==='overview'&&<AdminDashboard onOpenMessages={openAdminMessages} />}
  {adminTab==='students'&&<StudentDirectory/>}\n 
  {adminTab==='projects'&&<ProjectManagement/>}
+ {adminTab==='contributions'&&<StudentContributionReview/>}
  {adminTab==='messages'&&<AdminInbox/>}
  {adminTab==='group'&&<AdminGroup/>}
  {adminTab==='documents'&&<section id="admin-documents" className="admin-documents"><div className="admin-documents-head"><div><div className="section-kicker">LIBRARY / DOCUMENT MANAGEMENT</div><h2>Dokumentet e publikuara</h2><p>Menaxho PDF-të që shfaqen te materialet e studimit.</p></div><span className="admin-doc-count">{documents.length.toString().padStart(2,'0')} FILE</span></div>
@@ -401,6 +402,13 @@ function StudentContributions(){
   {notice&&<p className="native-task-notice">{notice}</p>}
   <div className="native-contribution-list"><h3>Materialet e komunitetit</h3>{loading?<p className="native-empty">Po ngarkohen materialet…</p>:rows.length?rows.map(row=><article className="native-contribution-row" key={row.id}><span className="native-contribution-icon"><FileText/></span><div><b>{row.title}</b><small>{row.subject_name||row.contribution_type} · {row.branch||'Inxhinieri'} · {row.status==='approved'?'I publikuar':row.status==='pending'?'Në pritje':'Nuk u miratua'}</small></div>{row.status==='approved'?<a href={row.file_url} target="_blank" rel="noreferrer" aria-label="Hap materialin"><Download size={18}/></a>:<Clock size={17}/>}</article>):<p className="native-empty">Ende nuk ka materiale të publikuara nga studentët.</p>}</div>
  </section>
+}
+function StudentContributionReview(){
+ const [rows,setRows]=useState<any[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState<string|null>(null),[notice,setNotice]=useState('')
+ const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('student_contributions').select('*').order('created_at',{ascending:false}).limit(150);if(error)setNotice(error.message);else{setRows(data||[]);setNotice('')}setLoading(false)}
+ useEffect(()=>{void load()},[])
+ const review=async(row:any,status:'approved'|'rejected')=>{if(!supabase)return;setBusy(row.id);const {error}=await supabase.from('student_contributions').update({status,reviewed_at:new Date().toISOString()}).eq('id',row.id);if(error)setNotice(error.message);else{setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));setNotice(status==='approved'?'Materiali u publikua për studentët.':'Materiali u refuzua.')}setBusy(null)}
+ return <section className="admin-documents"><div className="admin-documents-head"><div><span className="section-kicker">STUDENT CONTRIBUTIONS</span><h2>Kontributet e studentëve</h2><p>Kontrollo dokumentet, leksionet, seminaret dhe projektet e ngarkuara nga studentët.</p></div></div>{notice&&<p className="notice">{notice}</p>}{loading?<p className="study-empty small">Po ngarkohen kontributet…</p>:rows.length?<div className="admin-document-list">{rows.map(row=><article className="admin-document-row" key={row.id}><span className="material-icon"><FileText size={17}/></span><div className="admin-document-info"><b>{row.title}</b><span>{row.contribution_type} · {row.subject_name||'Pa lëndë'} · {row.branch||'Degë'} · Viti {row.study_year||'—'}</span><small>{row.original_file_name} · {row.status}</small><a href={row.file_url} target="_blank" rel="noreferrer">Hap dokumentin</a></div><div className="admin-document-actions">{row.status!=='approved'&&<button type="button" disabled={!!busy} onClick={()=>void review(row,'approved')}>{busy===row.id?'Duke ruajtur…':'Mirato'}</button>}{row.status!=='rejected'&&<button type="button" disabled={!!busy} onClick={()=>void review(row,'rejected')}>Refuzo</button>}</div></article>)}</div>:<p className="study-empty small">Nuk ka kontribute studentore.</p>}</section>
 }
 function EngineeringTools(){
  const [voltage,setVoltage]=useState('12'),[resistance,setResistance]=useState('1000')
