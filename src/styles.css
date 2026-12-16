@@ -749,3 +749,24 @@
  .approved-contribution-grid{grid-template-columns:1fr}
  .contribution-edit-form{grid-template-columns:1fr}
 }
+
+
+/* Admin navigation and curriculum filters: compact vertical workspace */
+.admin-menu-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 8px}
+.admin-menu-toggle{display:inline-flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid #2b5668;border-radius:11px;background:linear-gradient(135deg,#102c3b,#101923);color:#e8fbff;font-weight:700;cursor:pointer}
+.admin-menu-toggle svg{color:#56d8e8}
+.admin-current-section{font:10px var(--mono);letter-spacing:.8px;color:#8ea5b3;text-transform:uppercase}
+.admin-section-nav{display:none;position:relative;top:auto!important;grid-template-columns:1fr!important;gap:6px!important;margin:8px 0 20px!important;padding:9px!important;border:1px solid #254457!important;border-radius:14px;background:#0b141e!important}
+.admin-section-nav.open{display:grid}
+.admin-section-nav button{display:flex!important;align-items:center;justify-content:space-between;width:100%;min-height:44px;text-align:left;padding:11px 14px!important;border:1px solid #243b4c!important;border-radius:10px!important;background:#101e2a!important;color:#c5d5df!important;font-size:12px!important}
+.admin-section-nav button.active{background:#0c7891!important;border-color:#29c4d9!important;color:#fff!important}
+.admin-subject-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.admin-subject-filters label{display:grid;gap:6px;color:#b8c8d2;font-size:11px}
+.admin-subject-filters input,.admin-subject-filters select{width:100%;min-width:0;padding:11px 12px;border:1px solid #30495a;border-radius:9px;background:#0b1722;color:#eef7fb}
+.admin-subject-filters .admin-subject-search{grid-column:span 1}
+.admin-app-page .admin-subject-filters{grid-template-columns:1fr}
+.admin-app-page .admin-subject-filters .admin-subject-search{grid-column:auto}
+.admin-app-page .admin-menu-bar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:25;padding:7px 0;background:#080d14ed;backdrop-filter:blur(14px)}
+.admin-app-page .admin-section-nav{box-shadow:0 18px 45px #0008}
+@media(max-width:760px){.admin-subject-filters{grid-template-columns:1fr 1fr}.admin-subject-filters .admin-subject-search{grid-column:1/-1}}
+@media(max-width:420px){.admin-subject-filters{grid-template-columns:1fr}.admin-menu-toggle{width:100%;justify-content:flex-start}.admin-current-section{display:none}}
