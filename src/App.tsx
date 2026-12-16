@@ -206,7 +206,7 @@ function Detail() {
 }
 function Admin({standalone=false}:{standalone?:boolean}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[user,setUser]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const [adminTab,setAdminTab]=useState<'overview'|'students'|'create'|'projects'|'messages'|'group'|'documents'|'upload'|'contributions'>('overview')
+ const [adminTab,setAdminTab]=useState<'overview'|'students'|'analytics'|'create'|'projects'|'messages'|'group'|'documents'|'upload'|'contributions'>('overview')
  const [adminMenuOpen,setAdminMenuOpen]=useState(false)
  const [uploadBranch,setUploadBranch]=useState('Inxhinieri Elektronike'),[uploadBranches,setUploadBranches]=useState<string[]>(['Inxhinieri Elektronike']),[uploadYear,setUploadYear]=useState('1'),[uploadSemester,setUploadSemester]=useState('1'),[uploadSubjectSearch,setUploadSubjectSearch]=useState('')
  const [deleteBranch,setDeleteBranch]=useState('Të gjitha degët'),[deleteYear,setDeleteYear]=useState('Të gjitha vitet'),[deleteSemester,setDeleteSemester]=useState('Të gjithë semestrat'),[deleteSubjectSearch,setDeleteSubjectSearch]=useState('')
