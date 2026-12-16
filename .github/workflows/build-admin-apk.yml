@@ -45,9 +45,9 @@ jobs:
             appName: 'Vector Base Admin',
             webDir: 'dist',
             server: {
-              url: 'https://webistudentor.com/admin-app',
+              url: 'https://vectorbaseforstudents.netlify.app/admin-app',
               cleartext: false,
-              allowNavigation: ['webistudentor.com'],
+              allowNavigation: ['vectorbaseforstudents.netlify.app'],
             },
           };
           export default config;
