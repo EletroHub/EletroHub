@@ -604,3 +604,26 @@
 .native-app .student-hub{display:block;padding:17px;border:1px solid var(--n-line);border-radius:17px;background:var(--n-panel)}.native-app .student-hub>div:first-child h2{font-size:21px}.native-app .student-hub>div:first-child p{font-size:11px}.native-app .student-hub-actions{display:flex;flex-direction:column;align-items:stretch;gap:9px;margin-top:15px}.native-app .student-hub-actions button{justify-content:center}.native-app .student-modal{background:#101d2b;border-color:#365169}.native-app .student-modal input,.native-app .student-modal select{background:#0b1725;color:white}.native-app .chat-window,.native-app .student-group-window{background:#101d2b;border-color:#365169}
 @media(min-width:620px){.native-main{padding:28px 25px 42px}.native-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.native-project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.native-welcome{padding:32px}.native-drawer{width:350px}}
 @media(max-width:380px){.native-main{padding-left:12px;padding-right:12px}.native-welcome{padding:20px 16px}.native-quick-card{min-height:125px;padding:12px}.native-quick-card b{font-size:12px}}
+
+/* Native study planner */
+.native-task-form{display:flex;flex-direction:column;gap:12px;padding:17px;border:1px solid var(--n-line);border-radius:17px;background:var(--n-panel)}
+.native-task-form label{display:flex;flex-direction:column;gap:7px;color:#aebdca;font-size:11px}
+.native-task-form input{width:100%;height:44px;padding:0 12px;border:1px solid #33485c;border-radius:11px;background:#0b1725;color:#f4f8fb;outline:0}
+.native-task-form input:focus{border-color:var(--n-green)}
+.native-task-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.native-task-form .native-primary-action{margin-top:2px;cursor:pointer}
+.native-task-notice{margin:10px 2px;color:var(--n-green);font-size:11px}
+.native-task-summary{display:flex;gap:9px;margin:17px 0 10px}
+.native-task-summary span{padding:8px 11px;border-radius:999px;background:#17372f;color:#9cebc6;font-size:10px}
+.native-task-summary span+span{background:#18334a;color:#a6d9fa}
+.native-task-list{display:flex;flex-direction:column;gap:9px}
+.native-task-list article{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--n-line);border-radius:14px;background:var(--n-panel)}
+.native-task-check{width:25px;height:25px;flex:none;border:1px solid #4c6b61;border-radius:8px;background:#10271f;color:var(--n-green);font-weight:800}
+.native-task-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.native-task-copy b{font-size:12px;overflow-wrap:anywhere}
+.native-task-copy small{font-size:10px;color:var(--n-muted)}
+.native-task-list article.done .native-task-copy b{text-decoration:line-through;color:#82918e}
+.native-task-list article.done .native-task-check{background:var(--n-green);color:#07111d}
+.native-task-delete{width:30px;height:30px;border:0;border-radius:9px;background:#3b2228;color:#ff9ca3;font-size:19px}
+.native-secondary-action{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:13px;padding:13px;border:1px solid #34516a;border-radius:12px;background:#12263a;color:#a8dafa;font-size:11px}
+@media(max-width:370px){.native-task-form-row{grid-template-columns:1fr}}
