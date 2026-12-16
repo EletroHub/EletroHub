@@ -1,4 +1,4 @@
-export type StudentActivityType = 'page_view'|'app_open'|'login'|'material_open'|'material_download'|'project_open'
+export type StudentActivityType = 'page_view'|'app_open'|'login'|'subject_open'|'material_open'|'material_download'|'project_open'
 
 export async function trackStudentActivity(
   client: any,
