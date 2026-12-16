@@ -486,6 +486,8 @@ export default function App(){
  const location=useLocation()
  const standalone=location.pathname.startsWith('/admin-app')
  const native=(window as any).Capacitor?.isNativePlatform?.()===true
+ // Admin APK is built as a separate, bundled application; it never routes into the student shell.
+ if(import.meta.env.VITE_APP_MODE==='admin')return <Admin standalone/>
  if(native&&!standalone&&!location.pathname.startsWith('/admin'))return <NativeStudentApp/>
  if(standalone)return <Routes><Route path="/admin-app" element={<Admin standalone/>}/><Route path="*" element={<Admin standalone/>}/></Routes>
  return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/project/:id" element={<Detail/>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin-app" element={<Admin standalone/>}/></Routes></>
