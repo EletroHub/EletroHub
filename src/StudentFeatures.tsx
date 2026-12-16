@@ -309,7 +309,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
   return studentSupabase.storage.from('study-materials').getPublicUrl(path).data.publicUrl;
  }
  async function sendGroupMessage(e?:FormEvent, attachment?:{url:string;type:string;name:string}){
-  e?.preventDefault();const client=studentSupabase;const body=groupDraft.trim();if(!client||!student||(!body&&!attachment)||groupBusy)return;
+  e?.preventDefault();const client=studentSupabase;const body=groupDraft.trim();if(!client||!student||(!body&&!attachment))return;
   setGroupBusy(true);setGroupError('');
   try{
    const {data:{user},error:userError}=await client.auth.getUser();if(userError)throw userError;if(!user)throw new Error('Sesioni ka skaduar. Hyr përsëri.');
