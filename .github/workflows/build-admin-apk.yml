@@ -1,4 +1,4 @@
-name: Build Web Student for Engineering Admin APK
+name: Build Vectorbase for Engineering Admin APK
 
 on:
   workflow_dispatch:
@@ -41,12 +41,12 @@ jobs:
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.webvault.admin",
-            "appName": "Web Student for Engineering Admin",
+            "appName": "Vector Base Admin",
             "webDir": "dist",
             "server": {
-              "url": "https://vectorbaseforstudents.netlify.app/admin-app",
+              "url": "https://webistudentor.com/admin-app",
               "cleartext": false,
-              "allowNavigation": ["vectorbaseforstudents.netlify.app"]
+              "allowNavigation": ["webistudentor.com"]
             }
           }
           EOF
@@ -77,7 +77,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Web-Student-Engineering-Admin-APK
+          name: Vectorbase-Admin-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
