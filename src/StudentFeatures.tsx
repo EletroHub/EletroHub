@@ -483,7 +483,7 @@ export function StudentAnalytics() {
  }).sort((a,b)=>(counts.get(b.user_id)||0)-(counts.get(a.user_id)||0))
  const current=selected?profileById.get(selected):null
  const history=rows.filter(e=>e.user_id===selected)
- const labels:Record<string,string>={page_view:'Vizitë në website',app_open:'Hapje e aplikacionit',login:'Hyrje në llogari',material_open:'Hapi materialin',material_download:'Shkarkoi materialin',project_open:'Hapi projektin'}
+ const labels:Record<string,string>={page_view:'Vizitë në website',app_open:'Hapje e aplikacionit',login:'Hyrje në llogari',subject_open:'Hapi lëndën',material_open:'Hapi materialin',material_download:'Shkarkoi materialin',project_open:'Hapi projektin'}
  const format=(value:string)=>new Date(value).toLocaleString('sq-AL',{dateStyle:'medium',timeStyle:'short'})
  return <section className="admin-inbox admin-analytics">
   <div className="admin-inbox-head"><div><span className="section-kicker">STUDENT INTELLIGENCE / ACTIVITY</span><h2>Statistikat dhe aktiviteti</h2><p>Shiko aktivitetin e regjistruar për çdo student, me historik sipas datës dhe materialit.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{profiles.length} studentë</span><button type="button" onClick={()=>void load()}>Rifresko</button></div></div>
