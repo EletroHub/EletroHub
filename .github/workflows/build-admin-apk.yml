@@ -52,20 +52,39 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
-          mkdir -p android/app
-          cp firebase/google-services.json android/app/google-services.json
+          # Firebase config currently belongs to the student package, not the admin package.
+          # Build the admin APK without Google Services until a matching admin Firebase client is added.
           python3 - <<'PY'
+          import json
           from pathlib import Path
-          root = Path('android/build.gradle')
-          text = root.read_text()
-          if 'com.google.gms:google-services' not in text:
-              text = text.replace('dependencies {', "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
-          root.write_text(text)
-          app = Path('android/app/build.gradle')
-          text = app.read_text()
-          if "com.google.gms.google-services" not in text:
-              text += "\\napply plugin: 'com.google.gms.google-services'\\n"
-          app.write_text(text)
+          cfg = json.loads(Path('firebase/google-services.json').read_text())
+          package = 'com.webvault.admin'
+          matches = [
+              c for c in cfg.get('client', [])
+              if c.get('client_info', {}).get('android_client_info', {}).get('package_name') == package
+          ]
+          if matches:
+              Path('android/app').mkdir(parents=True, exist_ok=True)
+              Path('android/app/google-services.json').write_text(json.dumps({
+                  'project_info': cfg.get('project_info'),
+                  'client': matches
+              }))
+              root = Path('android/build.gradle')
+              root_text = root.read_text()
+              if 'com.google.gms:google-services' not in root_text:
+                  root.write_text(root_text.replace(
+                      'dependencies {',
+                      "dependencies {\\n        classpath 'com.google.gms:google-services:4.4.2'",
+                      1
+                  ))
+              app = Path('android/app/build.gradle')
+              app_text = app.read_text()
+              if 'com.google.gms.google-services' not in app_text:
+                  app.write_text(app_text + "\\napply plugin: 'com.google.gms.google-services'\\n")
+              print('Firebase Admin client found; push notification configuration enabled.')
+          else:
+              print('WARNING: No Firebase Android client for com.webvault.admin.')
+              print('APK will build, but native FCM push notifications will remain disabled until the matching Firebase client is added.')
           PY
 
       - name: Build APK
