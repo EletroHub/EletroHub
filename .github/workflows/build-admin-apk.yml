@@ -53,8 +53,11 @@ jobs:
           export default config;
           EOF
           # Explicitly select the admin config; the repository's default config belongs to the student app.
-          npx cap add android --config capacitor.admin.config.ts
-          npx cap sync android --config capacitor.admin.config.ts
+          cp capacitor.config.ts capacitor.config.ts.student-backup
+          cp capacitor.admin.config.ts capacitor.config.ts
+          npx cap add android
+          npx cap sync android
+          mv capacitor.config.ts.student-backup capacitor.config.ts
           # Firebase config currently belongs to the student package, not the admin package.
           # Build the admin APK without Google Services until a matching admin Firebase client is added.
           python3 - <<'PY'
