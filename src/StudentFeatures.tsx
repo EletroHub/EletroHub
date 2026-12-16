@@ -164,6 +164,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  const [recoveryMode,setRecoveryMode]=useState(false),[newPassword,setNewPassword]=useState('')
  const [chatOpen,setChatOpen]=useState(false),[conversation,setConversation]=useState<string|null>(null),[messages,setMessages]=useState<ChatMessage[]>([])
  const [draft,setDraft]=useState('')
+ const chatFileRef=useRef<HTMLInputElement|null>(null)
  const [chatBusy,setChatBusy]=useState(false),[chatError,setChatError]=useState(''),[recording,setRecording]=useState(false)
  const [recorder,setRecorder]=useState<MediaRecorder|null>(null)
  const [groupOpen,setGroupOpen]=useState(false),[groupMessages,setGroupMessages]=useState<any[]>([]),[groupDraft,setGroupDraft]=useState(''),[groupBusy,setGroupBusy]=useState(false),[groupError,setGroupError]=useState(''),[groupEmojiOpen,setGroupEmojiOpen]=useState(false),[groupRecording,setGroupRecording]=useState(false); const groupRecorder=useRef<MediaRecorder|null>(null); const groupFileRef=useRef<HTMLInputElement|null>(null); const groupPressTimer=useRef<number|null>(null)
