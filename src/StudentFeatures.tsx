@@ -4,6 +4,7 @@ import { MessageCircle, Users, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic,
 import { studentSupabase } from './lib/studentSupabase'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { supabase } from './lib/supabase'
+import { trackStudentActivity } from './lib/activity'
 
 const WEB_PUSH_PUBLIC_KEY = 'BG6qZCGVfkO6NqgnO1bdldGZWDNlT6NofsyOBVUVxbvpQJV2WD0VTcSbKY1xZugigPTgH90YxFrTqFVIZg1gf94'
 const STUDENT_AUTH_REDIRECT = 'https://vectorbaseforstudents.netlify.app/'
@@ -169,7 +170,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  const [recorder,setRecorder]=useState<MediaRecorder|null>(null)
  const [groupOpen,setGroupOpen]=useState(false),[groupMessages,setGroupMessages]=useState<any[]>([]),[groupDraft,setGroupDraft]=useState(''),[groupBusy,setGroupBusy]=useState(false),[groupError,setGroupError]=useState(''),[groupEmojiOpen,setGroupEmojiOpen]=useState(false),[groupRecording,setGroupRecording]=useState(false); const groupRecorder=useRef<MediaRecorder|null>(null); const groupFileRef=useRef<HTMLInputElement|null>(null); const groupPressTimer=useRef<number|null>(null)
  const endRef=useRef<HTMLDivElement>(null)
- useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile)};client.auth.getSession().then(({data})=>syncProfile(data.session?.user||null));const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
+ useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile)};client.auth.getSession().then(({data})=>{void syncProfile(data.session?.user||null);const native=(window as any).Capacitor?.isNativePlatform?.()===true;const key='vectorbase-activity-'+(native?'app':'web');try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');void trackStudentActivity(client,native?'app_open':'page_view',{metadata:{platform:native?'android':'web',path:window.location.pathname}})}}catch{void trackStudentActivity(client,native?'app_open':'page_view',{metadata:{platform:native?'android':'web'}})}});const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
  useEffect(()=>{
   const native=(window as any).Capacitor?.isNativePlatform?.()
   const client=studentSupabase
@@ -255,7 +256,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
    if(profileError)throw profileError;
    const {data:profileData,error:loadError}=await client.from('student_profiles').select('*').eq('user_id',authenticatedUser.id).single();
    if(loadError)throw loadError;
-   setStudent(authenticatedUser);setProfile(profileData as Profile);setAuthNotice('U identifikove me sukses. Profili yt u ruajt në databazë.');setAuthOpen(false);
+   setStudent(authenticatedUser);setProfile(profileData as Profile);void trackStudentActivity(client,'login',{metadata:{platform:(window as any).Capacitor?.isNativePlatform?.()?'android':'web'}});setAuthNotice('U identifikove me sukses. Profili yt u ruajt në databazë.');setAuthOpen(false);
   }catch(e:any){setAuthNotice(e.message||'Nuk u krye hyrja. Provo përsëri.')}
   finally{setAuthBusy(false)}
  }
@@ -452,6 +453,49 @@ export function StudentDirectory() {
   {error&&<p className="notice error" role="alert">{error}</p>}
  </section>
 }
+
+export function StudentAnalytics() {
+ const [rows,setRows]=useState<any[]>([])
+ const [profiles,setProfiles]=useState<any[]>([])
+ const [query,setQuery]=useState('')
+ const [filter,setFilter]=useState('all')
+ const [selected,setSelected]=useState<string|null>(null)
+ const [loading,setLoading]=useState(true)
+ const [error,setError]=useState('')
+ const load=async()=>{
+  if(!supabase)return
+  setLoading(true);setError('')
+  const [eventsResult,profilesResult]=await Promise.all([
+   supabase.from('student_activity_events').select('id,user_id,event_type,entity_id,entity_title,metadata,created_at').order('created_at',{ascending:false}).limit(1500),
+   supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('full_name')
+  ])
+  if(eventsResult.error){setError(eventsResult.error.message);setLoading(false);return}
+  if(profilesResult.error){setError(profilesResult.error.message);setLoading(false);return}
+  setRows(eventsResult.data||[]);setProfiles(profilesResult.data||[]);setLoading(false)
+ }
+ useEffect(()=>{void load();if(!supabase)return;const channel=supabase.channel('admin-student-activity').on('postgres_changes',{event:'INSERT',schema:'public',table:'student_activity_events'},()=>{void load()}).subscribe();return()=>{void supabase.removeChannel(channel)}},[])
+ const profileById=new Map(profiles.map(p=>[p.user_id,p]))
+ const counts=new Map<string,number>()
+ rows.forEach(e=>{if(e.user_id)counts.set(e.user_id,(counts.get(e.user_id)||0)+1)})
+ const visible=profiles.filter(p=>{
+  const text=[p.full_name||'',p.email||'',p.branch||''].join(' ').toLowerCase()
+  return text.includes(query.trim().toLowerCase())&&(filter==='all'||(filter==='active'?counts.has(p.user_id):!counts.has(p.user_id)))
+ }).sort((a,b)=>(counts.get(b.user_id)||0)-(counts.get(a.user_id)||0))
+ const current=selected?profileById.get(selected):null
+ const history=rows.filter(e=>e.user_id===selected)
+ const labels:Record<string,string>={page_view:'Vizitë në website',app_open:'Hapje e aplikacionit',login:'Hyrje në llogari',material_open:'Hapi materialin',material_download:'Shkarkoi materialin',project_open:'Hapi projektin'}
+ const format=(value:string)=>new Date(value).toLocaleString('sq-AL',{dateStyle:'medium',timeStyle:'short'})
+ return <section className="admin-inbox admin-analytics">
+  <div className="admin-inbox-head"><div><span className="section-kicker">STUDENT INTELLIGENCE / ACTIVITY</span><h2>Statistikat dhe aktiviteti</h2><p>Shiko aktivitetin e regjistruar për çdo student, me historik sipas datës dhe materialit.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{profiles.length} studentë</span><button type="button" onClick={()=>void load()}>Rifresko</button></div></div>
+  <div className="admin-analytics-summary"><article><small>STUDENTË</small><strong>{profiles.length}</strong></article><article><small>EVENTE TË REGJISTRUARA</small><strong>{rows.length}</strong></article><article><small>STUDENTË ME AKTIVITET</small><strong>{counts.size}</strong></article><article><small>HAPJE MATERIALESH</small><strong>{rows.filter(e=>e.event_type==='material_open'||e.event_type==='material_download').length}</strong></article></div>
+  <div className="admin-directory-toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko studentin sipas emrit ose emailit…"/><div><button type="button" className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>Të gjithë</button><button type="button" className={filter==='active'?'active':''} onClick={()=>setFilter('active')}>Me aktivitet</button><button type="button" className={filter==='inactive'?'active':''} onClick={()=>setFilter('inactive')}>Pa aktivitet</button></div></div>
+  {loading?<p className="study-empty small">Po ngarkohen statistikat…</p>:<div className="admin-analytics-layout"><div className="admin-analytics-students">{visible.map(p=><button type="button" key={p.user_id} className={selected===p.user_id?'active':''} onClick={()=>setSelected(p.user_id)}><span className="admin-student-avatar">{(p.full_name||'Student').split(/\s+/).slice(0,2).map((x:string)=>x[0]?.toUpperCase()).join('')}</span><span><b>{p.full_name||'Pa emër'}</b><small>{p.email||'Pa email'}</small><small>{p.branch} · Viti {p.study_year}</small></span><strong>{counts.get(p.user_id)||0}</strong></button>)}{!visible.length&&<p className="study-empty small">Nuk u gjetën studentë.</p>}</div>
+  <div className="admin-analytics-history">{current?<><div className="admin-analytics-profile"><span className="section-kicker">STUDENT PROFILE</span><h3>{current.full_name||'Pa emër'}</h3><p>{current.email||'Pa email'} · {current.branch} · Viti {current.study_year}</p><small>{current.approved?'Llogari aktive':'Llogari jo aktive'} · Regjistruar: {format(current.created_at)}</small></div><h3>Historiku i aktivitetit <small>({history.length})</small></h3>{history.length?history.map(e=><article key={e.id}><span className="admin-analytics-dot"/><div><b>{labels[e.event_type]||e.event_type}</b><p>{e.entity_title||e.metadata?.path||e.metadata?.platform||'Aktivitet në platformë'}</p><small>{format(e.created_at)}</small></div></article>):<p className="study-empty small">Nuk ka ende aktivitet të regjistruar për këtë student.</p>}</>:<div className="admin-thread-empty admin-thread-placeholder"><strong>Zgjidh një student</strong><span>Profili dhe historiku i tij do të shfaqen këtu.</span></div>}</div></div>}
+  {error&&<p className="notice error">{error}</p>}
+  <p className="admin-analytics-note">Shënim: historiku fillon nga aktivizimi i këtij sistemi. Instalimet e mëparshme dhe hapjet e vjetra nuk mund të rikrijohen retroaktivisht.</p>
+ </section>
+}
+
 type RegistrationRequest = { id:string; auth_user_id:string; email:string; full_name:string; branch:string; study_year:number; status:'pending'|'approved'|'rejected'; created_at:string }
 export function RegistrationRequests() {
  const [rows,setRows]=useState<RegistrationRequest[]>([]),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState(''),[filter,setFilter]=useState<'pending'|'all'>('pending')
