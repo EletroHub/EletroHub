@@ -627,3 +627,13 @@
 .native-task-delete{width:30px;height:30px;border:0;border-radius:9px;background:#3b2228;color:#ff9ca3;font-size:19px}
 .native-secondary-action{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:13px;padding:13px;border:1px solid #34516a;border-radius:12px;background:#12263a;color:#a8dafa;font-size:11px}
 @media(max-width:370px){.native-task-form-row{grid-template-columns:1fr}}
+
+
+/* Native safe-area and brand visibility refinements */
+.native-app{padding-top:env(safe-area-inset-top)}
+.native-topbar{top:env(safe-area-inset-top);height:calc(66px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);padding-left:max(17px,env(safe-area-inset-left));padding-right:max(17px,env(safe-area-inset-right))}
+.native-brand{min-width:0;flex:1}.native-brand>span:last-child{white-space:nowrap}.native-main{padding-top:24px}
+.native-home-panel .student-hub{margin-top:12px}
+.native-home-panel .student-hub-actions{gap:8px}
+.native-home-panel .student-hub-actions>button{width:100%;justify-content:center}
+.native-home-panel .native-secondary-action{margin-top:12px}
