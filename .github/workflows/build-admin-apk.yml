@@ -33,7 +33,9 @@ jobs:
           npm install @capacitor/core@^7 @capacitor/android@^7 @capacitor/push-notifications@^7
           npm install --save-dev @capacitor/cli@^7
 
-      - name: Build web app
+      - name: Build dedicated admin application bundle
+        env:
+          VITE_APP_MODE: admin
         run: npm run build
 
       - name: Configure standalone Android app
@@ -44,11 +46,8 @@ jobs:
             appId: 'com.webvault.admin',
             appName: 'Vector Base Admin',
             webDir: 'dist',
-            server: {
-              url: 'https://vectorbaseforstudents.netlify.app/admin-app',
-              cleartext: false,
-              allowNavigation: ['vectorbaseforstudents.netlify.app'],
-            },
+            backgroundColor: '#07152d',
+            android: { allowMixedContent: false },
           };
           export default config;
           EOF
@@ -58,8 +57,7 @@ jobs:
           npx cap add android
           npx cap sync android
           mv capacitor.config.ts.student-backup capacitor.config.ts
-          # Firebase config currently belongs to the student package, not the admin package.
-          # Build the admin APK without Google Services until a matching admin Firebase client is added.
+          # Use the matching admin Firebase client when it exists.
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -92,6 +90,21 @@ jobs:
               print('WARNING: No Firebase Android client for com.webvault.admin.')
               print('APK will build, but native FCM push notifications will remain disabled until the matching Firebase client is added.')
           PY
+
+      - name: Apply Vector Base Admin launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          for item in 'mdpi 48' 'hdpi 72' 'xhdpi 96' 'xxhdpi 144' 'xxxhdpi 192'; do
+            set -- $item
+            density=$1
+            size=$2
+            mkdir -p android/app/src/main/res/mipmap-${density}
+            rsvg-convert -w ${size} -h ${size} public/admin-icon.svg > android/app/src/main/res/mipmap-${density}/ic_launcher.png
+            cp android/app/src/main/res/mipmap-${density}/ic_launcher.png android/app/src/main/res/mipmap-${density}/ic_launcher_round.png
+            foreground_size=$((size * 9 / 4))
+            rsvg-convert -w ${foreground_size} -h ${foreground_size} public/admin-icon.svg > android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png
+          done
 
       - name: Build APK
         run: |
