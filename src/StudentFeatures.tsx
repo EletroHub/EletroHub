@@ -473,7 +473,7 @@ export function StudentAnalytics() {
   if(profilesResult.error){setError(profilesResult.error.message);setLoading(false);return}
   setRows(eventsResult.data||[]);setProfiles(profilesResult.data||[]);setLoading(false)
  }
- useEffect(()=>{void load();if(!supabase)return;const channel=supabase.channel('admin-student-activity').on('postgres_changes',{event:'INSERT',schema:'public',table:'student_activity_events'},()=>{void load()}).subscribe();return()=>{void supabase.removeChannel(channel)}},[])
+ useEffect(()=>{void load();const client=supabase;if(!client)return;const channel=client.channel('admin-student-activity').on('postgres_changes',{event:'INSERT',schema:'public',table:'student_activity_events'},()=>{void load()}).subscribe();return()=>{void client.removeChannel(channel)}},[])
  const profileById=new Map(profiles.map(p=>[p.user_id,p]))
  const counts=new Map<string,number>()
  rows.forEach(e=>{if(e.user_id)counts.set(e.user_id,(counts.get(e.user_id)||0)+1)})
