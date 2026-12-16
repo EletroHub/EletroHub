@@ -354,7 +354,7 @@ const nativeNavigation = [
 function EngineeringTools(){
  const [voltage,setVoltage]=useState('12'),[resistance,setResistance]=useState('1000'),[current,setCurrent]=useState('0.012')
  const [frequency,setFrequency]=useState('1000')
- const v=Number(voltage),r=Number(resistance),i=Number(current),f=Number(frequency)
+ const v=Number(voltage),r=Number(resistance),f=Number(frequency)
  const fmt=(n:number)=>Number.isFinite(n)?new Intl.NumberFormat('sq-AL',{maximumFractionDigits:5}).format(n):'—'
  return <div className="native-tools">
   <div className="native-section-title"><span className="native-kicker">ENGINEERING TOOLBOX</span><h2>Mjete për inxhinierinë</h2><p>Llogaritje të shpejta për ushtrimet dhe laboratorët.</p></div>
