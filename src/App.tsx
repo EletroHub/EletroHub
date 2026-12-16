@@ -4,6 +4,7 @@ import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-rout
 import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical, Download, CheckCircle2, Menu, X, Home as HomeIcon, FolderOpen, PlusCircle, Users, UserCircle, Settings, Bell, Wrench, ClipboardList, ChevronRight, Zap, Radio, Cpu, Calculator, MessageCircle, FileText, UploadCloud, Clock, Trash2 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { studentSupabase } from './lib/studentSupabase'
+import { App as CapacitorApp } from '@capacitor/app'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
 import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectManagement, AdminGroup } from './StudentFeatures'
@@ -450,6 +451,7 @@ function NativeStudentApp(){
  useEffect(()=>{if(page!=='projects')return;let live=true;setProjectLoading(true);getApprovedProjects().then(rows=>{if(live)setProjects(rows)}).catch(()=>{if(live)setProjects([])}).finally(()=>{if(live)setProjectLoading(false)});return()=>{live=false}},[page])
  const navigate=(next:NativePage)=>{window.history.pushState({nativePage:next},'',`#app-${next}`);setPage(next);setDrawer(false);window.scrollTo({top:0,behavior:'smooth'})}
  useEffect(()=>{const onBack=()=>{setDrawer(false);const target=(window.history.state as any)?.nativePage as NativePage|undefined;setPage(target||'home')};window.history.replaceState({nativePage:'home'},'',window.location.pathname+'#app-home');window.addEventListener('popstate',onBack);return()=>window.removeEventListener('popstate',onBack)},[])
+ useEffect(()=>{let handle:any;let active=true;CapacitorApp.addListener('backButton',()=>{if(drawer){setDrawer(false);return}if(page!=='home'){setPage('home');window.scrollTo({top:0,behavior:'smooth'});return}void CapacitorApp.exitApp()}).then(h=>{handle=h;if(!active)void h.remove()});return()=>{active=false;if(handle)void handle.remove()}},[drawer,page])
  const title=nativeNavigation.find(x=>x.id===page)?.label||'Vectorbase'
  const filteredProjects=projects.filter(p=>[p.title,p.description||'',...(p.technologies||[])].join(' ').toLowerCase().includes(query.toLowerCase()))
  const branchLabel=profile?.branch||'Zgjidh degën në profil'
