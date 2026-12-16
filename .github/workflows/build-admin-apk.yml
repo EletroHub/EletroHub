@@ -9,6 +9,9 @@ on:
       - "src/**"
       - "index.html"
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -112,10 +115,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Prepare named APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Vectorbase-Admin.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Vectorbase-Admin-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Vectorbase-Admin.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: admin-apk
+          name: Vector Base Admin APK
+          body: Updated Android administrator application for Vectorbase.
+          files: Vectorbase-Admin.apk
+          overwrite_files: true
+          make_latest: false
