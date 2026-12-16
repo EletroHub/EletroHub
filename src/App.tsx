@@ -340,7 +340,8 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  </nav>
  {adminTab==='overview'&&<AdminDashboard onOpenMessages={openAdminMessages} />}
  {adminTab==='students'&&<StudentDirectory/>}
- {adminTab==='analytics'&&<StudentAnalytics/>}\n 
+ {adminTab==='analytics'&&<StudentAnalytics/>}
+ 
  {adminTab==='projects'&&<ProjectManagement/>}
  {adminTab==='contributions'&&<StudentContributionReview/>}
  {adminTab==='messages'&&<AdminInbox/>}
