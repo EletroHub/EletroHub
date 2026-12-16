@@ -75,7 +75,7 @@ function StudyLibrary({initialTab='lecture'}:{initialTab?:'lecture'|'seminar'|'e
   const [loading,setLoading]=useState(true)
   const [semester,setSemester]=useState(1)
   const [error,setError]=useState('')
-  const [profile,setProfile]=useState<{full_name:string;branch:string;study_year:number}|null>(null)
+  const [profile,setProfile]=useState<{user_id:string;full_name:string;branch:string;study_year:number}|null>(null)
   const [profileLoading,setProfileLoading]=useState(true)
   useEffect(()=>{
     const client=studentSupabase
@@ -84,7 +84,7 @@ function StudyLibrary({initialTab='lecture'}:{initialTab?:'lecture'|'seminar'|'e
     const sync=async(user:any)=>{
       if(!user){if(live)setProfile(null);return}
       await client.rpc('ensure_student_profile')
-      const {data,error}=await client.from('student_profiles').select('full_name,branch,study_year').eq('user_id',user.id).maybeSingle()
+      const {data,error}=await client.from('student_profiles').select('user_id,full_name,branch,study_year').eq('user_id',user.id).maybeSingle()
       if(live)setProfile(error||!data?null:data)
     }
     client.auth.getSession().then(({data})=>sync(data.session?.user||null)).finally(()=>{if(live)setProfileLoading(false)})
