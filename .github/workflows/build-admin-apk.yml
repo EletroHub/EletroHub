@@ -38,20 +38,23 @@ jobs:
 
       - name: Configure standalone Android app
         run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.webvault.admin",
-            "appName": "Vector Base Admin",
-            "webDir": "dist",
-            "server": {
-              "url": "https://webistudentor.com/admin-app",
-              "cleartext": false,
-              "allowNavigation": ["webistudentor.com"]
-            }
-          }
+          cat > capacitor.admin.config.ts <<'EOF'
+          import type { CapacitorConfig } from '@capacitor/cli';
+          const config: CapacitorConfig = {
+            appId: 'com.webvault.admin',
+            appName: 'Vector Base Admin',
+            webDir: 'dist',
+            server: {
+              url: 'https://webistudentor.com/admin-app',
+              cleartext: false,
+              allowNavigation: ['webistudentor.com'],
+            },
+          };
+          export default config;
           EOF
-          npx cap add android
-          npx cap sync android
+          # Explicitly select the admin config; the repository's default config belongs to the student app.
+          npx cap add android --config capacitor.admin.config.ts
+          npx cap sync android --config capacitor.admin.config.ts
           # Firebase config currently belongs to the student package, not the admin package.
           # Build the admin APK without Google Services until a matching admin Firebase client is added.
           python3 - <<'PY'
