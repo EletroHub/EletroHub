@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Routes, Route, Link, NavLink, useParams, useLocation } from 'react-router-dom'
-import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical, Download, CheckCircle2 } from 'lucide-react'
+import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, BookOpen, LogIn, LogOut, RefreshCw, Sparkles, Globe2, Code2, Orbit, GraduationCap, MoreVertical, Download, CheckCircle2, Menu, X, Home as HomeIcon, FolderOpen, PlusCircle, Users, UserCircle, Settings, Bell, Wrench, ClipboardList, ChevronRight, Zap, Radio, Cpu, Calculator, MessageCircle } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { studentSupabase } from './lib/studentSupabase'
 import { getApprovedProjects } from './lib/projects'
@@ -67,8 +67,8 @@ const defaultAdminSubjects: StudySubject[] = [
 
 function CoverArt({title,type,config}:{title:string;type:string;config?:CoverConfig|null}) { const c=config||{}; const a=c.color1||'#172c50', b=c.color2||'#542d78', accent=c.accent||'#66e6d2', shape=c.shape||'cube', symbol=c.symbol||'∑', pattern=c.pattern||'grid'; return <div className={'lesson-cover cover-'+shape+' pattern-'+pattern} style={{'--cover-a':a,'--cover-b':b,'--cover-accent':accent} as any}><div className="cover-glow"/><div className="cover-geometry"><span/><i/><b/></div><div className="cover-topline">WEB STUDENT FOR ENGINEERING <span>STUDY NOTES / 01</span></div><div className="cover-symbol">{symbol}</div><div className="cover-copy"><small>{type==='lecture'?'LECTURE NOTES':type==='seminar'?'SEMINAR WORK':'EXAM ARCHIVE'}</small><strong>{title}</strong><span>INXHINIERI ELEKTRONIKE</span></div><div className="cover-footer"><span>LEARN · ANALYZE · CREATE</span><b>01 / ∞</b></div></div> }
 
-function StudyLibrary() {
-  const [tab,setTab]=useState<'lecture'|'seminar'|'exam'>('lecture')
+function StudyLibrary({initialTab='lecture'}:{initialTab?:'lecture'|'seminar'|'exam'}) {
+  const [tab,setTab]=useState<'lecture'|'seminar'|'exam'>(initialTab)
   const [subjects,setSubjects]=useState<StudySubject[]>([])
   const [materials,setMaterials]=useState<StudyMaterial[]>([])
   const [selected,setSelected]=useState<string|null>(null)
@@ -336,9 +336,78 @@ function Admin({standalone=false}:{standalone?:boolean}) {
  {message&&<p className="notice admin-message">{message}</p>}
  </main>{!standalone&&<Footer/>}</>
 }
+
+
+type NativePage = 'home'|'lectures'|'seminars'|'exams'|'projects'|'tasks'|'tools'|'community'|'profile'|'notifications'
+const nativeNavigation = [
+ {id:'home' as NativePage,label:'Kreu',icon:HomeIcon,group:'KRYESORE'},
+ {id:'lectures' as NativePage,label:'Leksione',icon:BookOpen,group:'STUDIMI'},
+ {id:'seminars' as NativePage,label:'Seminare',icon:ClipboardList,group:'STUDIMI'},
+ {id:'exams' as NativePage,label:'Teza provimesh',icon:GraduationCap,group:'STUDIMI'},
+ {id:'projects' as NativePage,label:'Projektet',icon:FolderOpen,group:'KRIJIMI'},
+ {id:'tasks' as NativePage,label:'Detyrat',icon:PlusCircle,group:'KRIJIMI'},
+ {id:'tools' as NativePage,label:'Mjete inxhinierike',icon:Wrench,group:'KRIJIMI'},
+ {id:'community' as NativePage,label:'Grupi dhe komunikimi',icon:Users,group:'KOMUNITETI'},
+ {id:'notifications' as NativePage,label:'Njoftimet',icon:Bell,group:'KOMUNITETI'},
+ {id:'profile' as NativePage,label:'Profili dhe cilësimet',icon:UserCircle,group:'LLOGARIA'},
+]
+function EngineeringTools(){
+ const [voltage,setVoltage]=useState('12'),[resistance,setResistance]=useState('1000'),[current,setCurrent]=useState('0.012')
+ const [frequency,setFrequency]=useState('1000')
+ const v=Number(voltage),r=Number(resistance),i=Number(current),f=Number(frequency)
+ const fmt=(n:number)=>Number.isFinite(n)?new Intl.NumberFormat('sq-AL',{maximumFractionDigits:5}).format(n):'—'
+ return <div className="native-tools">
+  <div className="native-section-title"><span className="native-kicker">ENGINEERING TOOLBOX</span><h2>Mjete për inxhinierinë</h2><p>Llogaritje të shpejta për ushtrimet dhe laboratorët.</p></div>
+  <article className="native-tool-card"><div className="native-tool-heading"><span className="native-tool-icon"><Zap/></span><div><b>Ligji i Ohmit</b><small>V = I × R</small></div></div><div className="native-tool-fields"><label>Tensioni (V)<input inputMode="decimal" value={voltage} onChange={e=>setVoltage(e.target.value)}/></label><label>Rezistenca (Ω)<input inputMode="decimal" value={resistance} onChange={e=>setResistance(e.target.value)}/></label></div><div className="native-tool-result"><span>Rryma e llogaritur</span><b>{r>0?fmt(v/r*1000)+' mA':'—'}</b></div></article>
+  <article className="native-tool-card"><div className="native-tool-heading"><span className="native-tool-icon blue"><Radio/></span><div><b>Frekuencë dhe periodë</b><small>T = 1 / f</small></div></div><label>Frekuenca (Hz)<input inputMode="decimal" value={frequency} onChange={e=>setFrequency(e.target.value)}/></label><div className="native-tool-result"><span>Perioda</span><b>{f>0?fmt(1/f*1000)+' ms':'—'}</b></div></article>
+  <article className="native-tool-card native-tool-note"><Calculator/><div><b>Biblioteka e formulave</b><p>Mjete shtesë për qarqe, fuqi elektrike, sinjale dhe konvertime do të shtohen sipas degës.</p></div></article>
+ </div>
+}
+function NativeStudentApp(){
+ const [page,setPage]=useState<NativePage>('home'),[drawer,setDrawer]=useState(false),[query,setQuery]=useState('')
+ const [profile,setProfile]=useState<{full_name:string;branch:string;study_year:number}|null>(null)
+ const [projects,setProjects]=useState<Project[]>([]),[projectLoading,setProjectLoading]=useState(false)
+ useEffect(()=>{
+  let live=true
+  const sync=async()=>{
+   const client=studentSupabase
+   if(!client)return
+   const {data:{user}}=await client.auth.getUser()
+   if(!user){if(live)setProfile(null);return}
+   const {data}=await client.from('student_profiles').select('full_name,branch,study_year').eq('user_id',user.id).maybeSingle()
+   if(live)setProfile(data||null)
+  }
+  void sync()
+  const sub=studentSupabase?.auth.onAuthStateChange(()=>{void sync()}).data.subscription
+  return()=>{live=false;sub?.unsubscribe()}
+ },[])
+ useEffect(()=>{if(page!=='projects')return;let live=true;setProjectLoading(true);getApprovedProjects().then(rows=>{if(live)setProjects(rows)}).catch(()=>{if(live)setProjects([])}).finally(()=>{if(live)setProjectLoading(false)});return()=>{live=false}},[page])
+ const navigate=(next:NativePage)=>{setPage(next);setDrawer(false);window.scrollTo({top:0,behavior:'smooth'})}
+ const title=nativeNavigation.find(x=>x.id===page)?.label||'Vectorbase'
+ const filteredProjects=projects.filter(p=>[p.title,p.description||'',...(p.technologies||[])].join(' ').toLowerCase().includes(query.toLowerCase()))
+ const branchLabel=profile?.branch||'Zgjidh degën në profil'
+ return <div className="native-app">
+  <header className="native-topbar"><button className="native-icon-button" onClick={()=>setDrawer(true)} aria-label="Hap menunë"><Menu/></button><div className="native-brand"><span className="native-brand-mark"><Layers3/></span><span>VECTORBASE<small>FOR ENGINEERING</small></span></div><button className="native-icon-button native-bell" onClick={()=>navigate('notifications')} aria-label="Njoftimet"><Bell/></button></header>
+  {drawer&&<div className="native-drawer-backdrop" onClick={()=>setDrawer(false)}><aside className="native-drawer" onClick={e=>e.stopPropagation()}><div className="native-drawer-head"><div className="native-brand"><span className="native-brand-mark"><Layers3/></span><span>VECTORBASE<small>STUDENT SPACE</small></span></div><button className="native-icon-button" onClick={()=>setDrawer(false)}><X/></button></div><div className="native-drawer-user"><span className="native-avatar">{profile?.full_name?.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase()||'ST'}</span><div><b>{profile?.full_name||'Hapësira studentore'}</b><small>{branchLabel}{profile?' · Viti '+profile.study_year:''}</small></div></div>{['KRYESORE','STUDIMI','KRIJIMI','KOMUNITETI','LLOGARIA'].map(group=><div className="native-menu-group" key={group}><small>{group}</small>{nativeNavigation.filter(item=>item.group===group).map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>navigate(item.id)}><item.icon size={19}/><span>{item.label}</span><ChevronRight size={15}/></button>)}</div>)}<div className="native-drawer-foot">Njohuri që frymëzojnë, ide që transformojnë.</div></aside></div>}
+  <main className="native-main">
+   {page==='home'&&<><section className="native-welcome"><div><span className="native-kicker">HAPËSIRA JOTE AKADEMIKE</span><h1>{profile?'Mirë se u ktheve,':'Mirë se erdhe në'}<br/><em>{profile?.full_name?.split(' ')[0]||'Vectorbase'}.</em></h1><p>{profile?profile.branch+' · Bachelor · Viti '+profile.study_year:'Një platformë për studentët e inxhinierisë në Shqipëri.'}</p></div><span className="native-welcome-symbol">∑</span></section><label className="native-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko lëndë, projekte, materiale…"/><span>/</span></label><section className="native-quick-grid">{[{id:'lectures' as NativePage,label:'Leksione',sub:'Materialet e lëndëve',icon:BookOpen,tone:'blue'},{id:'seminars' as NativePage,label:'Seminare',sub:'Ushtrime dhe punë',icon:ClipboardList,tone:'green'},{id:'exams' as NativePage,label:'Teza provimesh',sub:'Arkivi i provimeve',icon:GraduationCap,tone:'gold'},{id:'projects' as NativePage,label:'Projekte',sub:'Ide nga studentët',icon:FolderOpen,tone:'red'},{id:'tasks' as NativePage,label:'Detyrat',sub:'Organizo studimin',icon:PlusCircle,tone:'green'},{id:'tools' as NativePage,label:'Mjete inxhinierike',sub:'Llogaritës dhe formula',icon:Wrench,tone:'blue'}].map(item=><button key={item.id} className={'native-quick-card '+item.tone} onClick={()=>navigate(item.id)}><span><item.icon/></span><b>{item.label}</b><small>{item.sub}</small><ChevronRight/></button>)}</section><section className="native-home-panel"><div className="native-panel-heading"><div><span className="native-kicker">STUDENT COMMUNITY</span><h2>Komuniteti yt</h2></div><button onClick={()=>navigate('community')}>Hap <ChevronRight size={15}/></button></div><p>Bisedo me studentët dhe kontakto administratorin kur të duhet ndihmë.</p><div className="native-home-actions"><button onClick={()=>navigate('community')}><Users/> Grupi i studentëve</button><button onClick={()=>navigate('profile')}><UserCircle/> Llogaria ime</button></div></section></>}
+   {(page==='lectures'||page==='seminars'||page==='exams')&&<StudyLibrary key={page} initialTab={page==='lectures'?'lecture':page==='seminars'?'seminar':'exam'}/>}
+   {page==='projects'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">STUDENT PROJECT ARCHIVE</span><h2>Projektet e komunitetit</h2><p>Shiko krijimet e publikuara nga studentët.</p></div><label className="native-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekt…"/></label>{projectLoading?<p className="native-empty">Po ngarkohen projektet…</p>:filteredProjects.length?<div className="native-project-grid">{filteredProjects.map((p,i)=><Card key={p.id} p={p} index={i}/>)}</div>:<p className="native-empty">Nuk ka projekte të publikuara që përputhen me kërkimin.</p>}</section>}
+   {page==='tasks'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">STUDY PLANNER</span><h2>Detyrat e studimit</h2><p>Një hapësirë për të organizuar punët, ushtrimet dhe afatet.</p></div><div className="native-tool-card native-task-info"><ClipboardList/><div><b>Organizo detyrat sipas lëndës</b><p>Ky seksion do të lidhet me detyrat personale dhe afatet sapo të shtojmë ruajtjen e tyre në databazë. Nuk do të shfaqim detyra të sajuara.</p></div></div><button className="native-primary-action" onClick={()=>navigate('lectures')}>Shko te materialet <ChevronRight/></button></section>}
+   {page==='tools'&&<EngineeringTools/>}
+   {page==='community'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">VECTORBASE COMMUNITY</span><h2>Grupi dhe komunikimi</h2><p>Hyr në llogarinë studentore për të përdorur bisedat dhe grupin.</p></div><StudentFeatures/></section>}
+   {page==='profile'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">YOUR ACCOUNT</span><h2>Profili dhe cilësimet</h2><p>Menaxho llogarinë dhe preferencat e tua.</p></div><StudentFeatures/></section>}
+   {page==='notifications'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">PUSH & UPDATES</span><h2>Njoftimet</h2><p>Njoftimet për materiale të reja do të shfaqen këtu dhe në telefon.</p></div><div className="native-tool-card"><Bell/><div><b>Njoftimet në pajisje</b><p>Aplikacioni regjistron pajisjen për njoftime pasi të hysh me llogarinë studentore. Kontrollo që leja e njoftimeve të jetë aktive në cilësimet e Android.</p></div></div><StudentFeatures/></section>}
+  </main>
+  <nav className="native-bottom-nav">{[{id:'home' as NativePage,label:'Kreu',icon:HomeIcon},{id:'lectures' as NativePage,label:'Studimi',icon:BookOpen},{id:'projects' as NativePage,label:'Projekte',icon:FolderOpen},{id:'community' as NativePage,label:'Grupi',icon:Users},{id:'profile' as NativePage,label:'Profili',icon:UserCircle}].map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>navigate(item.id)}><item.icon/><span>{item.label}</span></button>)}</nav>
+ </div>
+}
+
 export default function App(){
  const location=useLocation()
  const standalone=location.pathname.startsWith('/admin-app')
+ const native=(window as any).Capacitor?.isNativePlatform?.()===true
+ if(native&&!standalone&&!location.pathname.startsWith('/admin'))return <NativeStudentApp/>
  if(standalone)return <Routes><Route path="/admin-app" element={<Admin standalone/>}/><Route path="*" element={<Admin standalone/>}/></Routes>
  return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/project/:id" element={<Detail/>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin-app" element={<Admin standalone/>}/></Routes></>
 }
