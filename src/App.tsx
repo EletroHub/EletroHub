@@ -138,6 +138,27 @@ function StudyLibrary({initialTab='lecture'}:{initialTab?:'lecture'|'seminar'|'e
 }
 
 
+function ApprovedStudentContributions(){
+ const [rows,setRows]=useState<any[]>([])
+ const [loading,setLoading]=useState(true)
+ useEffect(()=>{
+  let live=true
+  const client=studentSupabase
+  if(!client){setLoading(false);return}
+  client.from('student_contributions')
+   .select('id,title,description,contribution_type,subject_name,branch,study_year,file_url,original_file_name,created_at')
+   .eq('status','approved').order('created_at',{ascending:false}).limit(24)
+   .then(({data,error})=>{if(!live)return;if(!error)setRows(data||[]);setLoading(false)})
+  return()=>{live=false}
+ },[])
+ if(!loading&&!rows.length)return null
+ const label=(type:string)=>type==='lecture'?'Leksion':type==='seminar'?'Seminar':type==='project'?'Projekt':'Dokument'
+ return <section className="approved-contributions" id="student-contributions">
+  <div className="section-intro"><div><div className="section-kicker">STUDENT COMMUNITY / APPROVED WORK</div><h2>Kontributet e <em>studentëve.</em></h2><p>Materiale dhe projekte të kontrolluara e miratuara nga administratori. Publikohen këtu dhe në aplikacionin studentor.</p></div><div className="collection-count"><b>{loading?'—':String(rows.length).padStart(2,'0')}</b><span>KONTRIBUTE<br/>TË MIRATUARA</span></div></div>
+  {loading?<p className="empty">Po ngarkohen kontributet…</p>:<div className="approved-contribution-grid">{rows.map(row=><article className="approved-contribution-card" key={row.id}><div className="approved-contribution-icon"><FileText size={20}/></div><div className="approved-contribution-meta"><span>{label(row.contribution_type)}</span><span>{row.branch||'Inxhinieri'} · Viti {row.study_year||'—'}</span></div><h3>{row.title}</h3>{row.description&&<p>{row.description}</p>}<small>{row.subject_name||'Material akademik'} · {row.original_file_name||'Skedar'}</small>{row.file_url&&<a href={row.file_url} target="_blank" rel="noreferrer">Hap materialin <ArrowUpRight size={15}/></a>}</article>)}</div>}
+ </section>
+}
+
 function Home() {
   const [items,setItems]=useState<Project[]>([]),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[cat,setCat]=useState('Të gjitha'),[error,setError]=useState('')
   useEffect(()=>{getApprovedProjects().then(setItems).catch(e=>setError(e.message||'Gabim gjatë leximit nga Supabase.')).finally(()=>setLoading(false))},[])
@@ -165,7 +186,7 @@ function Home() {
       <div className="hero-bottom"><span>01 / DISCOVER</span><span>02 / EXPLORE</span><span>03 / CREATE</span><span className="scroll-cue">SCROLL TO EXPLORE ↓</span></div>
     </section>
     <div className="ticker"><div>LEARN <i>✳</i> EXPLORE <i>✳</i> CREATE <i>✳</i> ENGINEER <i>✳</i> LEARN <i>✳</i> EXPLORE <i>✳</i> CREATE <i>✳</i> ENGINEER <i>✳</i></div></div>
-    <section className="branch-overview"><div className="section-kicker">01 — FUSHAT E STUDIMIT</div><div className="branch-overview-head"><h2>Një platformë për <em>katër degë.</em></h2><p>Materiale akademike të organizuara për studentët e të gjitha degëve dhe viteve të studimit.</p></div><div className="branch-overview-grid"><article><Code2/><span>01</span><h3>Inxhinieri Elektronike</h3></article><article><Layers3/><span>02</span><h3>Inxhinieri Informatike</h3></article><article><Globe2/><span>03</span><h3>Inxhinieri Telekomunikacioni</h3></article><article><Orbit/><span>04</span><h3>Inxhinieri Elektrike</h3></article></div><div className="branch-years"><span>ORGANIZUAR SIPAS VITEVE</span><b>VITI I</b><b>VITI II</b><b>VITI III</b><b>VITI IV</b></div></section><StudyLibrary/><StudentFeatures/>
+    <section className="branch-overview"><div className="section-kicker">01 — FUSHAT E STUDIMIT</div><div className="branch-overview-head"><h2>Një platformë për <em>katër degë.</em></h2><p>Materiale akademike të organizuara për studentët e të gjitha degëve dhe viteve të studimit.</p></div><div className="branch-overview-grid"><article><Code2/><span>01</span><h3>Inxhinieri Elektronike</h3></article><article><Layers3/><span>02</span><h3>Inxhinieri Informatike</h3></article><article><Globe2/><span>03</span><h3>Inxhinieri Telekomunikacioni</h3></article><article><Orbit/><span>04</span><h3>Inxhinieri Elektrike</h3></article></div><div className="branch-years"><span>ORGANIZUAR SIPAS VITEVE</span><b>VITI I</b><b>VITI II</b><b>VITI III</b><b>VITI IV</b></div></section><StudyLibrary/><StudentFeatures/><ApprovedStudentContributions/>
     <main id="categories" className="catalog"><div className="section-intro"><div><div className="section-kicker">01 — THE COLLECTION</div><h2>Ide që marrin <em>formë.</em></h2><p>Eksploro projekte dhe krijime teknologjike nga komuniteti inxhinierik.</p></div><div className="collection-count"><b>{String(items.length).padStart(2,'0')}</b><span>PROJEKTE<br/>NË ARKIV</span></div></div>
       <div className="catalog-toolbar"><div className="filters">{categories.map(c=><button className={cat===c?'active':''} key={c} onClick={()=>setCat(c)}>{c}</button>)}</div><span className="result-count">{filtered.length} REZULTATE <i/></span></div>
       {!isSupabaseConfigured&&<p className="notice">Konfigurimi i Supabase mungon. Shto çelësat në variablat e mjedisit.</p>}{error&&<p className="notice error">{error}</p>}
@@ -404,11 +425,83 @@ function StudentContributions({initialKind='document',filterType}:{initialKind?:
  </section>
 }
 function StudentContributionReview(){
- const [rows,setRows]=useState<any[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState<string|null>(null),[notice,setNotice]=useState('')
- const load=async()=>{if(!supabase)return;setLoading(true);const {data,error}=await supabase.from('student_contributions').select('*').order('created_at',{ascending:false}).limit(150);if(error)setNotice(error.message);else{setRows(data||[]);setNotice('')}setLoading(false)}
+ const [rows,setRows]=useState<any[]>([])
+ const [loading,setLoading]=useState(true)
+ const [busy,setBusy]=useState<string|null>(null)
+ const [notice,setNotice]=useState('')
+ const [editing,setEditing]=useState<string|null>(null)
+ const [draft,setDraft]=useState({title:'',description:'',subject_name:'',contribution_type:'document',branch:'Inxhinieri Elektronike',study_year:'1'})
+ const [replacement,setReplacement]=useState<File|null>(null)
+ const load=async()=>{
+  if(!supabase)return
+  setLoading(true)
+  const {data,error}=await supabase.from('student_contributions').select('*').order('created_at',{ascending:false}).limit(200)
+  if(error)setNotice(error.message);else{setRows(data||[]);setNotice('')}
+  setLoading(false)
+ }
  useEffect(()=>{void load()},[])
- const review=async(row:any,status:'approved'|'rejected')=>{if(!supabase)return;setBusy(row.id);const {error}=await supabase.from('student_contributions').update({status,reviewed_at:new Date().toISOString()}).eq('id',row.id);if(error)setNotice(error.message);else{setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));setNotice(status==='approved'?'Materiali u publikua për studentët.':'Materiali u refuzua.')}setBusy(null)}
- return <section className="admin-documents"><div className="admin-documents-head"><div><span className="section-kicker">STUDENT CONTRIBUTIONS</span><h2>Kontributet e studentëve</h2><p>Kontrollo dokumentet, leksionet, seminaret dhe projektet e ngarkuara nga studentët.</p></div></div>{notice&&<p className="notice">{notice}</p>}{loading?<p className="study-empty small">Po ngarkohen kontributet…</p>:rows.length?<div className="admin-document-list">{rows.map(row=><article className="admin-document-row" key={row.id}><span className="material-icon"><FileText size={17}/></span><div className="admin-document-info"><b>{row.title}</b><span>{row.contribution_type} · {row.subject_name||'Pa lëndë'} · {row.branch||'Degë'} · Viti {row.study_year||'—'}</span><small>{row.original_file_name} · {row.status}</small><a href={row.file_url} target="_blank" rel="noreferrer">Hap dokumentin</a></div><div className="admin-document-actions">{row.status!=='approved'&&<button type="button" disabled={!!busy} onClick={()=>void review(row,'approved')}>{busy===row.id?'Duke ruajtur…':'Mirato'}</button>}{row.status!=='rejected'&&<button type="button" disabled={!!busy} onClick={()=>void review(row,'rejected')}>Refuzo</button>}</div></article>)}</div>:<p className="study-empty small">Nuk ka kontribute studentore.</p>}</section>
+ const beginEdit=(row:any)=>{
+  setEditing(row.id);setReplacement(null)
+  setDraft({title:row.title||'',description:row.description||'',subject_name:row.subject_name||'',contribution_type:row.contribution_type||'document',branch:row.branch||'Inxhinieri Elektronike',study_year:String(row.study_year||1)})
+ }
+ const saveEdit=async(row:any)=>{
+  if(!supabase||!draft.title.trim())return
+  setBusy(row.id);setNotice('')
+  const patch:any={title:draft.title.trim(),description:draft.description.trim()||null,subject_name:draft.subject_name.trim()||null,contribution_type:draft.contribution_type,branch:draft.branch,study_year:Number(draft.study_year)}
+  let newPath:string|null=null
+  if(replacement){
+   if(replacement.size>50*1024*1024){setNotice('Skedari i ri kalon kufirin 50 MB.');setBusy(null);return}
+   const safe=replacement.name.replace(/[^a-zA-Z0-9._-]/g,'_')
+   newPath='student-contributions/admin/'+crypto.randomUUID()+'-'+safe
+   const {error:uploadError}=await supabase.storage.from('study-materials').upload(newPath,replacement,{upsert:false,contentType:replacement.type||'application/octet-stream'})
+   if(uploadError){setNotice('Skedari i ri nuk u ngarkua: '+uploadError.message);setBusy(null);return}
+   patch.file_url=supabase.storage.from('study-materials').getPublicUrl(newPath).data.publicUrl
+   patch.storage_path=newPath
+   patch.original_file_name=replacement.name
+  }
+  const {error}=await supabase.from('student_contributions').update(patch).eq('id',row.id)
+  if(error){if(newPath)await supabase.storage.from('study-materials').remove([newPath]);setNotice('Ndryshimet nuk u ruajtën: '+error.message);setBusy(null);return}
+  if(newPath&&row.storage_path)await supabase.storage.from('study-materials').remove([row.storage_path])
+  setRows(v=>v.map(x=>x.id===row.id?{...x,...patch}:x))
+  setEditing(null);setReplacement(null);setNotice('Kontributi u përditësua. Ndryshimet pasqyrohen te aplikacioni dhe website-i.')
+  setBusy(null)
+ }
+ const review=async(row:any,status:'approved'|'rejected')=>{
+  if(!supabase)return
+  setBusy(row.id)
+  const {error}=await supabase.from('student_contributions').update({status,reviewed_at:new Date().toISOString()}).eq('id',row.id)
+  if(error)setNotice(error.message)
+  else{setRows(v=>v.map(x=>x.id===row.id?{...x,status}:x));setNotice(status==='approved'?'Materiali u miratua dhe publikohet te arkivi i website-it dhe aplikacioni studentor.':'Materiali u refuzua dhe nuk shfaqet publikisht.')}
+  setBusy(null)
+ }
+ const remove=async(row:any)=>{
+  if(!supabase||!window.confirm('Të fshihet përgjithmonë kontributi “'+row.title+'” dhe skedari i tij?'))return
+  setBusy(row.id);setNotice('')
+  const {error}=await supabase.from('student_contributions').delete().eq('id',row.id)
+  if(error){setNotice('Kontributi nuk u fshi: '+error.message);setBusy(null);return}
+  if(row.storage_path){const {error:storageError}=await supabase.storage.from('study-materials').remove([row.storage_path]);if(storageError)setNotice('Kontributi u hoq, por skedari mbeti në Storage: '+storageError.message)}
+  setRows(v=>v.filter(x=>x.id!==row.id));setEditing(null);setBusy(null)
+ }
+ const branches=['Inxhinieri Elektronike','Inxhinieri Informatike','Inxhinieri Telekomunikacioni','Inxhinieri Elektrike']
+ return <section className="admin-documents admin-contribution-manager">
+  <div className="admin-documents-head"><div><span className="section-kicker">STUDENT CONTRIBUTIONS / CONTENT CONTROL</span><h2>Kontributet e studentëve</h2><p>Kontrollo, ndrysho, zëvendëso skedarin, mirato, refuzo ose fshi çdo material të dërguar nga studentët.</p></div><span className="admin-doc-count">{rows.length.toString().padStart(2,'0')} FILE</span></div>
+  {notice&&<p className="notice">{notice}</p>}
+  {loading?<p className="study-empty small">Po ngarkohen kontributet…</p>:rows.length?<div className="admin-document-list">{rows.map(row=><article className="admin-document-row contribution-admin-row" key={row.id}>
+   <span className="material-icon"><FileText size={17}/></span>
+   <div className="admin-document-info"><b>{row.title}</b><span>{row.contribution_type} · {row.subject_name||'Pa lëndë'} · {row.branch||'Degë'} · Viti {row.study_year||'—'}</span><small>{row.original_file_name||'Skedar'} · {row.status==='approved'?'I miratuar':row.status==='pending'?'Në pritje':'I refuzuar'}</small>{row.file_url&&<a href={row.file_url} target="_blank" rel="noreferrer">Hap dokumentin</a>}</div>
+   <div className="admin-document-actions"><button type="button" onClick={()=>editing===row.id?setEditing(null):beginEdit(row)}>{editing===row.id?'Mbyll':'Ndrysho'}</button>{row.status!=='approved'&&<button type="button" disabled={!!busy} onClick={()=>void review(row,'approved')}>Mirato</button>}{row.status!=='rejected'&&<button type="button" disabled={!!busy} onClick={()=>void review(row,'rejected')}>Refuzo</button>}<button type="button" className="delete-document" disabled={!!busy} onClick={()=>void remove(row)}>Fshi</button></div>
+   {editing===row.id&&<div className="contribution-edit-form">
+    <label>Titulli<input value={draft.title} onChange={e=>setDraft(v=>({...v,title:e.target.value}))}/></label>
+    <label>Përshkrimi<textarea rows={2} value={draft.description} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
+    <label>Lënda<input value={draft.subject_name} onChange={e=>setDraft(v=>({...v,subject_name:e.target.value}))}/></label>
+    <label>Lloji<select value={draft.contribution_type} onChange={e=>setDraft(v=>({...v,contribution_type:e.target.value}))}><option value="document">Dokument</option><option value="lecture">Leksion</option><option value="seminar">Seminar</option><option value="project">Projekt</option></select></label>
+    <label>Dega<select value={draft.branch} onChange={e=>setDraft(v=>({...v,branch:e.target.value}))}>{branches.map(x=><option key={x}>{x}</option>)}</select></label>
+    <label>Viti<select value={draft.study_year} onChange={e=>setDraft(v=>({...v,study_year:e.target.value}))}><option value="1">Viti 1</option><option value="2">Viti 2</option><option value="3">Viti 3</option><option value="4">Viti 4</option></select></label>
+    <label className="replace-contribution-file">Zëvendëso dokumentin<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.zip" onChange={e=>setReplacement(e.target.files?.[0]||null)}/><small>{replacement?replacement.name:'Lëre bosh nëse nuk do ta ndryshosh skedarin.'}</small></label>
+    <button type="button" disabled={busy===row.id||!draft.title.trim()} onClick={()=>void saveEdit(row)}>{busy===row.id?'Duke ruajtur…':'Ruaj ndryshimet'}</button>
+   </div>}
+  </article>)}</div>:<p className="study-empty small">Nuk ka kontribute studentore.</p>}
+ </section>
 }
 function EngineeringTools(){
  const [voltage,setVoltage]=useState('12'),[resistance,setResistance]=useState('1000')
