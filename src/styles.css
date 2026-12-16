@@ -665,3 +665,63 @@
 .native-home-panel .student-hub[data-mode="home"] .student-hub-actions{gap:8px}
 .native-home-panel .student-hub[data-mode="home"] .student-hub-actions button{min-height:46px}
 @media(max-width:380px){.native-tool-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Native-first Vector Base Admin workspace */
+.admin-app-page{
+  width:100%;max-width:100%;min-height:100dvh;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 34px);
+  background:radial-gradient(ellipse at 92% 0%,#143b5633,transparent 36%),#080d14;
+}
+.admin-app-page .admin-app-topbar{
+  position:sticky;top:0;z-index:30;
+  margin:-14px -16px 20px;padding:calc(env(safe-area-inset-top,0px) + 13px) 16px 13px;
+  background:#080d14ed;backdrop-filter:blur(18px);
+  border-bottom:1px solid #263747;
+}
+.admin-app-page .brand{font-size:15px;letter-spacing:-.4px}
+.admin-app-page .brand-mark{width:34px;height:34px;background:#0d9fc0;color:#061329;border-radius:11px}
+.admin-app-page .admin-app-topbar>span{font-size:8px;color:#53d8e9}
+.admin-app-page>.section-kicker{color:#52d9e9}
+.admin-app-page>h1{font-size:clamp(30px,8vw,44px);letter-spacing:-1.8px;margin:8px 0 18px}
+.admin-app-page .admin-welcome{padding:16px;border:1px solid #21475a;background:linear-gradient(135deg,#102c3b,#101720);border-radius:16px}
+.admin-app-page .admin-welcome button,
+.admin-app-page .admin-section-nav button.active{background:#0b7896;border-color:#27c6dc;color:#fff}
+.admin-app-page .admin-section-nav{
+  top:calc(env(safe-area-inset-top,0px) + 58px);
+  margin:14px -2px 20px;padding:8px;gap:6px;border-color:#243a49;
+  border-radius:14px;background:#0b131ceF;
+}
+.admin-app-page .admin-section-nav button{border-radius:10px;background:#111d29;border-color:#263e4e;padding:11px 13px;font-size:11px}
+.admin-app-page .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-app-page .admin-stat-grid>a,.admin-app-page .admin-stat-grid>div,
+.admin-app-page .admin-notification-panel,.admin-app-page .admin-metrics-chart,
+.admin-app-page .admin-documents,.admin-app-page .admin-subject-manager,
+.admin-app-page .admin-add-subject,.admin-app-page .admin-upload,
+.admin-app-page .admin-inbox,.admin-app-page .admin-projects{
+  border-radius:16px;border-color:#263a49;
+}
+.admin-app-page .admin-stat-grid>a,.admin-app-page .admin-stat-grid>div{padding:15px;background:linear-gradient(145deg,#111e2a,#0d141d)}
+.admin-app-page .admin-stat-grid strong{font-size:30px;color:#e9faff}
+.admin-app-page .admin-stat-grid small,.admin-app-page .admin-stat-grid span{font-size:9px}
+.admin-app-page .admin-notification-panel,.admin-app-page .admin-metrics-chart{padding:16px;background:#0d151e}
+.admin-app-page .admin-document-row,.admin-app-page .admin-subject-row{padding:13px;border-color:#263a49;background:#0e1721;border-radius:12px}
+.admin-app-page .admin-upload,.admin-app-page .admin-add-subject{padding:17px;background:linear-gradient(145deg,#102432,#0d141d);border-color:#235064}
+.admin-app-page button,.admin-app-page input,.admin-app-page select,.admin-app-page textarea{max-width:100%}
+.admin-app-page .admin-fields{grid-template-columns:1fr}
+.admin-app-page .admin-inbox-layout{grid-template-columns:1fr;min-height:unset}
+.admin-app-page .admin-inbox-layout aside{max-height:260px}
+.admin-app-page .admin-document-actions{flex-wrap:wrap}
+.admin-app-page .notice{overflow-wrap:anywhere}
+@media(min-width:760px){
+ .admin-app-page{max-width:1100px;margin:0 auto;padding-left:28px;padding-right:28px}
+ .admin-app-page .admin-app-topbar{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}
+ .admin-app-page .admin-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-app-page .admin-inbox-layout{grid-template-columns:minmax(230px,.62fr) 1.38fr}
+}
+@media(max-width:420px){
+ .admin-app-page .admin-app-topbar>span{max-width:92px;text-align:right;line-height:1.5}
+ .admin-app-page .admin-stat-grid strong{font-size:26px}
+ .admin-app-page .admin-document-row{align-items:flex-start}
+ .admin-app-page .admin-document-actions button,.admin-app-page .admin-document-actions a{font-size:10px;padding:8px}
+}
