@@ -321,7 +321,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  }
  async function sendGroupFile(file?:File){
   if(!file||!studentSupabase||!student)return;setGroupBusy(true);setGroupError('');
-  try{const url=await uploadChatFile(file,student.id);await sendGroupMessage(undefined,{url,type:file.type.startsWith('image/')?'image':'file',name:file.name})}
+  try{const url=await uploadChatFile(file,student.id);await sendGroupMessage(undefined,{url,type:file.type.startsWith('audio/')?'audio':file.type.startsWith('image/')?'image':'file',name:file.name})}
   catch(e:any){setGroupError(e?.message||'Skedari nuk u ngarkua.');setGroupBusy(false)}
  }
  async function recordGroupAudio(){
