@@ -584,7 +584,7 @@ function NativeStudentApp(){
  useEffect(()=>{if(page!=='projects')return;let live=true;setProjectLoading(true);getApprovedProjects().then(rows=>{if(live)setProjects(rows)}).catch(()=>{if(live)setProjects([])}).finally(()=>{if(live)setProjectLoading(false)});return()=>{live=false}},[page])
  const navigate=(next:NativePage)=>{if(next!==page)pageStack.current.push(page);window.history.pushState({nativePage:next},'',`#app-${next}`);setPage(next);setDrawer(false);window.scrollTo({top:0,behavior:'smooth'})}
  useEffect(()=>{const onBack=()=>{setDrawer(false);const target=(window.history.state as any)?.nativePage as NativePage|undefined;setPage(target||'home')};window.history.replaceState({nativePage:'home'},'',window.location.pathname+'#app-home');window.addEventListener('popstate',onBack);return()=>window.removeEventListener('popstate',onBack)},[])
- useEffect(()=>{let handle:any;let active=true;CapacitorApp.addListener('backButton',()=>{if(drawer){setDrawer(false);return}const previous=pageStack.current.pop();if(previous){setPage(previous);window.history.replaceState({nativePage:previous},'',`#app-${previous}`);window.scrollTo({top:0,behavior:'smooth'});return}if(page!=='home'){setPage('home');window.scrollTo({top:0,behavior:'smooth'});return}void CapacitorApp.exitApp()}).then(h=>{handle=h;if(!active)void h.remove()});return()=>{active=false;if(handle)void handle.remove()}},[drawer,page])
+ useEffect(()=>{if((window as any).Capacitor?.isNativePlatform?.()!==true)return;let handle:any;let active=true;CapacitorApp.addListener('backButton',()=>{if(drawer){setDrawer(false);return}const previous=pageStack.current.pop();if(previous){setPage(previous);window.history.replaceState({nativePage:previous},'',`#app-${previous}`);window.scrollTo({top:0,behavior:'smooth'});return}if(page!=='home'){setPage('home');window.scrollTo({top:0,behavior:'smooth'});return}void CapacitorApp.exitApp()}).then(h=>{handle=h;if(!active)void h.remove()});return()=>{active=false;if(handle)void handle.remove()}},[drawer,page])
  const title=nativeNavigation.find(x=>x.id===page)?.label||'Vectorbase'
  const filteredProjects=projects.filter(p=>[p.title,p.description||'',...(p.technologies||[])].join(' ').toLowerCase().includes(query.toLowerCase()))
  const branchLabel=profile?.branch||'Zgjidh degën në profil'
@@ -610,10 +610,10 @@ function NativeStudentApp(){
 export default function App(){
  const location=useLocation()
  const standalone=location.pathname.startsWith('/admin-app')
- const native=(window as any).Capacitor?.isNativePlatform?.()===true
- // Admin APK is built as a separate, bundled application; it never routes into the student shell.
+ // Keep the administrator application isolated, and use the same student shell on web and Android.
  if(import.meta.env.VITE_APP_MODE==='admin')return <Admin standalone/>
- if(native&&!standalone&&!location.pathname.startsWith('/admin'))return <NativeStudentApp/>
  if(standalone)return <Routes><Route path="/admin-app" element={<Admin standalone/>}/><Route path="*" element={<Admin standalone/>}/></Routes>
- return <><Header/><Routes><Route path="/" element={<Home/>}/><Route path="/project/:id" element={<Detail/>}/><Route path="/admin" element={<Admin/>}/><Route path="/admin-app" element={<Admin standalone/>}/></Routes></>
+ if(location.pathname.startsWith('/admin'))return <><Header/><Routes><Route path="/admin" element={<Admin/>}/><Route path="/admin-app" element={<Admin standalone/>}/></Routes></>
+ if(location.pathname.startsWith('/project/'))return <><Header/><Routes><Route path="/project/:id" element={<Detail/>}/></Routes></>
+ return <NativeStudentApp/>
 }
