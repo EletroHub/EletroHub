@@ -603,6 +603,11 @@ function NativeStudentApp(){
    {page==='profile'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">LLOGARIA</span><h2>Profili dhe cilësimet</h2><p>Menaxho hyrjen dhe preferencat e llogarisë.</p></div><StudentFeatures mode="account"/></section>}
 
   </main>
+  <footer className="native-contact-footer">
+   <span className="native-kicker">KONTAKTO ADMINISTRATORIN</span>
+   <p>Ke pyetje ose ke nevojë për ndihmë? Na shkruaj drejtpërdrejt.</p>
+   <a href="mailto:Vectorbaseforstudents@gmail.com"><Mail size={17}/> Vectorbaseforstudents@gmail.com</a>
+  </footer>
   <nav className="native-bottom-nav">{[{id:'home' as NativePage,label:'Kreu',icon:HomeIcon},{id:'materials' as NativePage,label:'Studimi',icon:BookOpen},{id:'projects' as NativePage,label:'Projekte',icon:FolderOpen},{id:'community' as NativePage,label:'Grupi',icon:Users},{id:'profile' as NativePage,label:'Profili',icon:UserCircle}].map(item=><button key={item.id} className={page===item.id?'active':''} onClick={()=>navigate(item.id)}><item.icon/><span>{item.label}</span></button>)}</nav>
  </div>
 }
