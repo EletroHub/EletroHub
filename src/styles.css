@@ -813,3 +813,47 @@
  .admin-analytics-students{max-height:350px}
  .admin-analytics-history{min-height:300px}
 }
+
+
+/* Shared all-years academic resources */
+.global-resources{padding:76px clamp(20px,5vw,72px);background:#f5f7fa;color:#101827}
+.global-resources-heading,.admin-global-resource-heading,.admin-global-resource-list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.global-resources-heading h2,.admin-global-resource-heading h2{font-size:clamp(30px,4vw,48px);line-height:1.08;margin:12px 0}
+.global-resources-heading h2 em{color:#16a6a0;font-style:normal}
+.global-resources-heading p,.admin-global-resource-heading p{max-width:720px;color:#667085;line-height:1.65}
+.global-resources-count{display:grid;gap:3px;text-align:right;min-width:82px}
+.global-resources-count b{font-size:34px}
+.global-resources-count small{font-size:10px;letter-spacing:.13em;color:#667085}
+.global-resource-toolbar{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(3,minmax(145px,1fr));gap:10px;margin:28px 0 22px}
+.global-resource-toolbar select,.global-resource-search{min-height:48px;border:1px solid #dce2ea;border-radius:10px;background:#fff;color:#182230;padding:0 13px}
+.global-resource-search{display:flex;align-items:center;gap:10px}
+.global-resource-search input{width:100%;border:0;outline:0;background:transparent;color:inherit}
+.global-resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.global-resource-card{background:#fff;border:1px solid #e1e6ed;border-radius:15px;padding:20px;display:flex;flex-direction:column;min-height:245px;box-shadow:0 8px 25px #10182808}
+.global-resource-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.global-resource-icon{width:42px;height:42px;border-radius:12px;background:#eaf8f6;color:#0d8f89;display:grid;place-items:center}
+.global-resource-type{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0d8f89}
+.global-resource-card h3{font-size:19px;margin:17px 0 8px;color:#152033}
+.global-resource-card p{font-size:13px;color:#667085;line-height:1.55;margin:0 0 14px}
+.global-resource-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.global-resource-meta span{font-size:11px;background:#f1f4f8;color:#475467;border-radius:20px;padding:5px 8px}
+.global-resource-file{font-size:11px;color:#667085;margin:12px 0}
+.global-resource-open{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #edf0f4;padding-top:12px;color:#087f7a;font-size:13px;font-weight:700;text-decoration:none}
+.admin-global-resources{display:grid;gap:24px}
+.admin-global-resource-form,.admin-global-resource-list{background:#fff;border:1px solid #e3e8ef;border-radius:16px;padding:24px}
+.admin-global-resource-heading{margin-bottom:22px}
+.admin-global-resource-heading>svg{color:#0d9488;flex-shrink:0}
+.admin-global-resource-form form>button,.admin-global-resource-list-head button{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:9px;background:#111827;color:#fff;padding:12px 18px;font-weight:700;cursor:pointer;margin-top:16px}
+.admin-global-resource-form form>button:disabled{opacity:.5;cursor:not-allowed}
+.admin-global-resource-list-head{align-items:center;margin-bottom:14px}
+.admin-global-resource-list-head h3{margin:7px 0;font-size:22px}
+.admin-global-resource-list-head button{margin:0;background:#eef2f6;color:#344054}
+.admin-global-resource-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-top:1px solid #edf0f4}
+.admin-global-resource-row>div:first-child{display:grid;gap:5px;min-width:0}
+.admin-global-resource-row b{color:#182230}
+.admin-global-resource-row span,.admin-global-resource-row small{font-size:12px;color:#667085}
+.admin-global-resource-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.admin-global-resource-actions a{color:#087f7a;font-size:12px;text-decoration:none}
+.admin-global-resource-actions button{display:flex;align-items:center;gap:5px;border:0;background:#fff0f0;color:#b42318;border-radius:8px;padding:8px 10px;cursor:pointer}
+@media(max-width:850px){.global-resource-toolbar{grid-template-columns:1fr 1fr}.global-resource-search{grid-column:1/-1}.global-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.global-resources{padding:48px 16px}.global-resources-heading{gap:10px}.global-resources-count{min-width:56px}.global-resource-grid{grid-template-columns:1fr}.global-resource-toolbar{grid-template-columns:1fr}.global-resource-search{grid-column:auto}.admin-global-resource-form,.admin-global-resource-list{padding:16px}.admin-global-resource-row{align-items:flex-start;flex-direction:column}.admin-global-resource-actions{width:100%;justify-content:flex-end}}
