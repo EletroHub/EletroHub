@@ -857,3 +857,19 @@
 .admin-global-resource-actions button{display:flex;align-items:center;gap:5px;border:0;background:#fff0f0;color:#b42318;border-radius:8px;padding:8px 10px;cursor:pointer}
 @media(max-width:850px){.global-resource-toolbar{grid-template-columns:1fr 1fr}.global-resource-search{grid-column:1/-1}.global-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.global-resources{padding:48px 16px}.global-resources-heading{gap:10px}.global-resources-count{min-width:56px}.global-resource-grid{grid-template-columns:1fr}.global-resource-toolbar{grid-template-columns:1fr}.global-resource-search{grid-column:auto}.admin-global-resource-form,.admin-global-resource-list{padding:16px}.admin-global-resource-row{align-items:flex-start;flex-direction:column}.admin-global-resource-actions{width:100%;justify-content:flex-end}}
+
+
+/* Shared student-app shell on the web: spacious desktop layout, same mobile experience. */
+.native-drawer-foot p{margin:0 0 13px}
+.native-drawer-foot a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 12px;border:1px solid #315b59;border-radius:11px;background:#12332f;color:#8df0c0;text-decoration:none;font-size:11px;font-weight:700}
+.native-drawer-foot a:hover{background:#19483d;border-color:#39d98a}
+@media(min-width:900px){
+ .native-main{max-width:1120px;padding:32px 30px 46px}
+ .native-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+ .native-quick-card{min-height:150px;padding:19px}
+ .native-welcome{min-height:225px;padding:36px 40px}
+ .native-welcome h1{font-size:48px}
+ .native-welcome-symbol{font-size:130px}
+ .native-bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,760px);border:1px solid var(--n-line);border-bottom:0;border-radius:18px 18px 0 0}
+ .native-project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
