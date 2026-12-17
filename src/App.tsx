@@ -5,6 +5,7 @@ import { ArrowUpRight, ArrowDownRight, Search, Layers3, Github, ExternalLink, Bo
 import { supabase, isSupabaseConfigured } from './lib/supabase'
 import { studentSupabase } from './lib/studentSupabase'
 import { trackStudentActivity } from './lib/activity'
+import { uploadStorageFile } from './lib/storageUpload'
 import { App as CapacitorApp } from '@capacitor/app'
 import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
@@ -250,10 +251,42 @@ function Admin({standalone=false}:{standalone?:boolean}) {
   setSubjectMessage('Lënda “'+subject.name+'” u fshi me sukses.'+storageWarning)
   setDeletingSubjectId(null)
  }
- async function uploadFiles(e:FormEvent){e.preventDefault();if(!supabase||!subjectId||!files.length||!uploadBranches.length)return;const selectedSubject=subjects.find(s=>s.id===subjectId);if(!selectedSubject)return;const targets=uploadSubjects.filter(s=>s.name.trim().toLocaleLowerCase('sq')===selectedSubject.name.trim().toLocaleLowerCase('sq'));setBusy(true);setUploaded(0);setUploadMessage('Po ngarkohen dokumentet në '+targets.length+' degë...');let ok=0;const errors:string[]=[];
- for(const file of files){if(file.size>50*1024*1024){errors.push(file.name+': kalon kufirin 50 MB.');continue}const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-');const ext=(file.name.split('.').pop()||'').toLowerCase();const mime:Record<string,string>={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',zip:'application/zip',txt:'text/plain'};const contentType=file.type||mime[ext]||'application/octet-stream';
-  for(const target of targets){const path=target.id+'/'+materialType+'/'+crypto.randomUUID()+'-'+safeName;const {error:storageError}=await supabase.storage.from('study-materials').upload(path,file,{contentType,upsert:false});if(storageError){errors.push(file.name+' ('+target.branch+'): '+storageError.message);continue}const url=supabase.storage.from('study-materials').getPublicUrl(path).data.publicUrl;const title=file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');const {error:dbError}=await supabase.from('study_materials').insert({subject_id:target.id,title,material_type:materialType,description:description||null,file_url:url,storage_path:path,original_file_name:file.name,academic_year:academicYear||null,cover_config:{color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'},is_published:true});if(dbError){await supabase.storage.from('study-materials').remove([path]);errors.push(file.name+' ('+target.branch+'): '+dbError.message)}else ok++}setUploaded(v=>v+1)}
- setUploadMessage(ok+' publikime u krijuan në '+targets.length+' degët.'+(errors.length?' Probleme: '+errors.join(' | '):''));if(ok){setFiles([]);setDescription('');const input=document.getElementById('study-pdf-files') as HTMLInputElement|null;if(input)input.value=''}setBusy(false)
+ async function uploadFiles(e:FormEvent){
+  e.preventDefault()
+  if(!supabase||!subjectId||!files.length||!uploadBranches.length)return
+  const selectedSubject=subjects.find(s=>s.id===subjectId)
+  if(!selectedSubject)return
+  const targets=uploadSubjects.filter(s=>s.name.trim().toLocaleLowerCase('sq')===selectedSubject.name.trim().toLocaleLowerCase('sq'))
+  if(!targets.length){setUploadMessage('Nuk u gjet asnjë lëndë për degët e zgjedhura.');return}
+  setBusy(true);setUploaded(0);setUploadMessage('Po ngarkohen dokumentet në '+targets.length+' degë...')
+  let ok=0
+  const errors:string[]=[]
+  for(const file of files){
+   if(file.size>50*1024*1024){errors.push(file.name+': kalon kufirin 50 MB.');setUploaded(v=>v+1);continue}
+   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-')
+   const ext=(file.name.split('.').pop()||'').toLowerCase()
+   const mime:Record<string,string>={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',zip:'application/zip',txt:'text/plain'}
+   const contentType=file.type||mime[ext]||'application/octet-stream'
+   const uploadFile=file.type?file:new File([file],file.name,{type:contentType})
+   for(const target of targets){
+    const path=target.id+'/'+materialType+'/'+crypto.randomUUID()+'-'+safeName
+    try{
+     await uploadStorageFile(supabase,'study-materials',path,uploadFile)
+     const url=supabase.storage.from('study-materials').getPublicUrl(path).data.publicUrl
+     const title=file.name.replace(/\\.[^.]+$/,'').replace(/[_-]+/g,' ')
+     const {error:dbError}=await supabase.from('study_materials').insert({subject_id:target.id,title,material_type:materialType,description:description||null,file_url:url,storage_path:path,original_file_name:file.name,academic_year:academicYear||null,cover_config:{color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'},is_published:true})
+     if(dbError){await supabase.storage.from('study-materials').remove([path]);throw dbError}
+     ok++
+    }catch(error:any){
+     const reason=error?.message||error?.error||'Gabim i panjohur gjatë ngarkimit.'
+     errors.push(file.name+' ('+target.branch+'): '+reason)
+    }
+   }
+   setUploaded(v=>v+1)
+  }
+  setUploadMessage(ok+' publikime u krijuan në '+targets.length+' degët.'+(errors.length?' Probleme: '+errors.join(' | '):''))
+  if(ok){setFiles([]);setDescription('');const input=document.getElementById('study-pdf-files') as HTMLInputElement|null;if(input)input.value=''}
+  setBusy(false)
  }
 
  const [driveFolderUrl,setDriveFolderUrl]=useState('https://drive.google.com/drive/folders/1_n-S7s0e1uJdtamz4tbdoBAyEzTW8Cjh')
@@ -307,8 +340,7 @@ function Admin({standalone=false}:{standalone?:boolean}) {
      const file=new File([blob],item.name,{type:mime})
      const safeName=item.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-')
      const path=subjectId+'/'+materialType+'/'+crypto.randomUUID()+'-'+safeName
-     const {error:storageError}=await supabase.storage.from('study-materials').upload(path,file,{contentType:mime,upsert:false})
-     if(storageError)throw storageError
+     await uploadStorageFile(supabase,'study-materials',path,file)
      const {data:{publicUrl}}=supabase.storage.from('study-materials').getPublicUrl(path)
      const title=item.name.includes('.')?item.name.slice(0,item.name.lastIndexOf('.')).replace(/[_-]+/g,' '):item.name.replace(/[_-]+/g,' ')
      const {error:dbError}=await supabase.from('study_materials').insert({subject_id:subjectId,title,material_type:materialType,description:description||null,file_url:publicUrl,storage_path:path,original_file_name:item.name,academic_year:academicYear||null,cover_config:{color1:'#172c50',color2:'#542d78',accent:'#66e6d2',shape:'cube',symbol:'∑',pattern:'grid'},is_published:true})
