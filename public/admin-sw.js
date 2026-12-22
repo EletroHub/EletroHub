@@ -12,8 +12,10 @@ self.addEventListener('push',event=>{
   badge:'/admin-icon.svg',
   tag:payload.tag||'vectorbase-'+Date.now(),
   renotify:true,
-  data:{target:payload.target||'admin-messages',conversationId:payload.conversationId||null,url:payload.url||('/admin-app#'+(payload.target||'admin-messages')+(payload.conversationId?'?conversation='+encodeURIComponent(payload.conversationId):''))}
+  data:{target:payload.target||'admin-messages',conversationId:payload.conversationId||null,url:payload.url||('/admin-app#'+(payload.target||'admin-messages')+(payload.conversationId?'?conversation='+encodeURIComponent(payload.conversationId):'')),entityId:payload.entityId||payload.materialId||payload.resourceId||null,entityType:payload.entityType||null,entityTitle:payload.entityTitle||payload.title||null}
  }));
+ const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+ for(const client of clients)client.postMessage({type:'VECTORBASE_PUSH_RECEIVED',data:{entityId:payload.entityId||payload.materialId||payload.resourceId||null,entityType:payload.entityType||null,entityTitle:payload.entityTitle||payload.title||null}});
 });
 
 self.addEventListener('notificationclick',event=>{
