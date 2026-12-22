@@ -18,7 +18,7 @@ const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landin
 function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
   const apkUrl='https://github.com/EletroHub/EletroHub/releases/download/student-apk/Vectorbase-Student.apk'
   return <div className={compact?'student-install-wrap compact':'student-install-wrap'}>
-    <a className="student-install-button" href={apkUrl} download="Vectorbase-Student.apk" onClick={()=>void trackStudentActivity(studentSupabase,'app_download',{metadata:{platform:'android',source:'website'}})}>
+    <a className="student-install-button" href={apkUrl} download="Vectorbase-Student.apk" onClick={e=>{e.preventDefault();void trackStudentActivity(studentSupabase,'app_download',{metadata:{platform:'android',source:'website'}}).finally(()=>{window.location.href=apkUrl})}}>
       <Download size={16}/>
       {compact?'Shkarko aplikacionin':'Shkarko aplikacionin Android'}
     </a>
