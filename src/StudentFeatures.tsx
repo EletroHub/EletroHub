@@ -181,6 +181,17 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
   void attach()
   return()=>{live=false;notificationTrackingListeners.current.forEach(listener=>{void listener.remove()});notificationTrackingListeners.current=[]}
  },[student?.id])
+ useEffect(()=>{
+  const client=studentSupabase
+  if(!client||!student?.id||(window as any).Capacitor?.isNativePlatform?.()===true||!('serviceWorker' in navigator))return
+  const onMessage=(event:MessageEvent)=>{
+   if(event.data?.type!=='VECTORBASE_PUSH_RECEIVED')return
+   const data=event.data.data||{}
+   void trackStudentActivity(client,'notification_received',{entityId:data.entityId||null,entityTitle:data.entityTitle||'Njoftim i ri',metadata:{platform:'web',entity_type:data.entityType||'study_material'}})
+  }
+  navigator.serviceWorker.addEventListener('message',onMessage)
+  return()=>navigator.serviceWorker.removeEventListener('message',onMessage)
+ },[student?.id])
  const [authOpen,setAuthOpen]=useState(false),[authBusy,setAuthBusy]=useState(false),[authNotice,setAuthNotice]=useState('')
  const [email,setEmail]=useState(''),[password,setPassword]=useState('')
  const [authMode,setAuthMode]=useState<'login'|'register'>('login')
