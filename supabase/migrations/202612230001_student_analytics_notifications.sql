@@ -58,3 +58,7 @@ drop trigger if exists notify_students_on_global_resource_publish on public.glob
 create trigger notify_students_on_global_resource_publish
 after insert or update of is_published on public.global_study_resources
 for each row execute function public.notify_students_new_material();
+
+alter table public.student_notification_deliveries drop constraint if exists student_notification_deliveries_status_check;
+alter table public.student_notification_deliveries add constraint student_notification_deliveries_status_check check (status in ('accepted','failed','not_registered'));
+create unique index if not exists student_notification_deliveries_no_device_unique on public.student_notification_deliveries(entity_id,user_id) where subscription_id is null;
