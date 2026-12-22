@@ -910,3 +910,9 @@
 .student-modal form .student-primary{min-height:46px}
 .student-modal .student-forgot-link{display:block;margin:14px auto 0;padding:9px 12px;border:0;background:transparent;color:#c5e99a;text-decoration:underline;cursor:pointer}
 @media(max-width:700px){.student-hub-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.student-greeting{grid-column:1/-1}.student-email-pref,.student-push-control{grid-column:1/-1;max-width:none;width:100%}.student-push-toggle{width:100%}.student-push-status{font-size:11px}.student-hub-actions>button{min-height:42px;justify-content:center}}
+
+
+.student-recovery-help{margin-top:18px;padding:16px;border:1px solid #506442;border-radius:8px;background:#17251a;color:#d5e6c7}
+.student-recovery-help p{font-size:13px;line-height:1.65;margin:0 0 14px}
+.student-recovery-help button{padding:10px 14px;border:1px solid #617c4d;border-radius:6px;background:#23351f;color:#d7f1b8;cursor:pointer}
+@media(max-width:700px){a[href*="netlify.com"][target="_blank"]{position:fixed!important;right:12px!important;bottom:88px!important;z-index:55!important}}
