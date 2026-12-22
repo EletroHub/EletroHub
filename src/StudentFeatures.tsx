@@ -198,8 +198,23 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  async function enableStudentPush(){
   const native=(window as any).Capacitor?.isNativePlatform?.()===true
   const client=studentSupabase
-  if(!native){setPushStatus('Ky buton aktivizon njoftimet në aplikacionin Android APK.');return}
   if(!client||!student?.id){setPushStatus('Hyr në llogarinë studentore për të aktivizuar njoftimet.');return}
+  if(!native){
+   if(typeof Notification==='undefined'||!('serviceWorker' in navigator)||!('PushManager' in window)){setPushStatus('Ky shfletues nuk mbështet njoftimet web. Përdor Chrome ose Safari të përditësuar.');return}
+   setPushStatus('Po aktivizohen njoftimet web…')
+   try{
+    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission()
+    if(permission!=='granted'){setPushStatus('Lejo njoftimet në cilësimet e shfletuesit.');return}
+    await navigator.serviceWorker.register('/admin-sw.js')
+    const ready=await navigator.serviceWorker.ready
+    let subscription=await ready.pushManager.getSubscription()
+    if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodePushKey(WEB_PUSH_PUBLIC_KEY) as BufferSource})
+    const {error}=await client.functions.invoke('register-student-push',{body:{subscription:subscription.toJSON(),platform:'web'}})
+    if(error)throw error
+    setPushStatus('Njoftimet web janë aktive në këtë pajisje.')
+   }catch(error:any){setPushStatus(error?.message||'Nuk u aktivizuan njoftimet web.')}
+   return
+  }
   setPushStatus('Po aktivizohen njoftimet…')
   try{
    for(const listener of pushListeners.current)await listener.remove()
