@@ -157,6 +157,7 @@ type ChatMessage = { id:string; conversation_id:string; sender_id:string|null; s
 export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account'}) {
  const [student,setStudent]=useState<any>(null),[profile,setProfile]=useState<Profile|null>(null)
  const [pushStatus,setPushStatus]=useState('Po kontrollohen njoftimet…')
+ const pushListeners=useRef<{remove:()=>Promise<void>}[]>([])
  const [authOpen,setAuthOpen]=useState(false),[authBusy,setAuthBusy]=useState(false),[authNotice,setAuthNotice]=useState('')
  const [email,setEmail]=useState(''),[password,setPassword]=useState('')
  const [authMode,setAuthMode]=useState<'login'|'register'>('login')
@@ -171,53 +172,37 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  const [groupOpen,setGroupOpen]=useState(false),[groupMessages,setGroupMessages]=useState<any[]>([]),[groupDraft,setGroupDraft]=useState(''),[groupBusy,setGroupBusy]=useState(false),[groupError,setGroupError]=useState(''),[groupEmojiOpen,setGroupEmojiOpen]=useState(false),[groupRecording,setGroupRecording]=useState(false); const groupRecorder=useRef<MediaRecorder|null>(null); const groupFileRef=useRef<HTMLInputElement|null>(null); const groupPressTimer=useRef<number|null>(null)
  const endRef=useRef<HTMLDivElement>(null)
  useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile)};client.auth.getSession().then(({data})=>{void syncProfile(data.session?.user||null);const native=(window as any).Capacitor?.isNativePlatform?.()===true;const key='vectorbase-activity-'+(native?'app':'web');try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');void trackStudentActivity(client,native?'app_open':'page_view',{metadata:{platform:native?'android':'web',path:window.location.pathname}})}}catch{void trackStudentActivity(client,native?'app_open':'page_view',{metadata:{platform:native?'android':'web'}})}});const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
- useEffect(()=>{
-  const native=(window as any).Capacitor?.isNativePlatform?.()
+ async function enableStudentPush(){
+  const native=(window as any).Capacitor?.isNativePlatform?.()===true
   const client=studentSupabase
-  if(!native||!student?.id||!client)return
-  let active=true
-  const listeners:{remove:()=>Promise<void>}[]=[]
-  const setup=async()=>{
-   try{
-    let permission=await PushNotifications.checkPermissions()
-    if(permission.receive==='prompt'||permission.receive==='prompt-with-rationale'){
-     permission=await PushNotifications.requestPermissions()
-    }
-    if(permission.receive!=='granted'){
-     if(active)setPushStatus(permission.receive==='denied'?'Leja e njoftimeve është çaktivizuar te cilësimet e telefonit.':'Leja e njoftimeve nuk u dha.')
-     return
-    }
-    await PushNotifications.createChannel({
-     id:'student_materials',
-     name:'Materiale të reja',
-     description:'Njoftime për leksione, seminare dhe teza të reja.',
-     importance:5,
-     visibility:1,
-     sound:'default',
-     vibration:true
-    })
-    listeners.push(await PushNotifications.addListener('registration',async token=>{
-     if(!active)return
-     const {error}=await client.functions.invoke('register-student-push',{body:{token:token.value}})
-     if(error){setPushStatus('Nuk u regjistrua pajisja: '+error.message);return}
-     setPushStatus('Njoftimet janë aktive në këtë pajisje.')
-    }))
-    listeners.push(await PushNotifications.addListener('registrationError',error=>{
-     if(active)setPushStatus('Gabim gjatë regjistrimit të njoftimeve: '+String((error as any)?.error||'Provo përsëri.'))
-    }))
-    listeners.push(await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
-     const data=event.notification.data as any
-     if(data?.url&&active)window.location.href=String(data.url)
-    }))
-    if(active)setPushStatus('Po regjistrohet kjo pajisje për njoftime…')
-    await PushNotifications.register()
-   }catch(error:any){
-    if(active)setPushStatus(error?.message||'Nuk u aktivizuan njoftimet në këtë pajisje.')
+  if(!native){setPushStatus('Ky buton aktivizon njoftimet në aplikacionin Android APK.');return}
+  if(!client||!student?.id){setPushStatus('Hyr në llogarinë studentore për të aktivizuar njoftimet.');return}
+  setPushStatus('Po aktivizohen njoftimet…')
+  try{
+   for(const listener of pushListeners.current)await listener.remove()
+   pushListeners.current=[]
+   let permission=await PushNotifications.checkPermissions()
+   if(permission.receive==='prompt'||permission.receive==='prompt-with-rationale')permission=await PushNotifications.requestPermissions()
+   if(permission.receive!=='granted'){
+    setPushStatus(permission.receive==='denied'?'Lejo njoftimet te cilësimet e telefonit.':'Nuk u dha leja për njoftime.')
+    return
    }
-  }
-  void setup()
-  return()=>{active=false;listeners.forEach(listener=>{void listener.remove()})}
- },[student?.id])
+   await PushNotifications.createChannel({id:'student_materials',name:'Materiale të reja',description:'Njoftime për leksione, seminare dhe teza të reja.',importance:5,visibility:1,sound:'default',vibration:true})
+   pushListeners.current.push(await PushNotifications.addListener('registration',async token=>{
+    const {error}=await client.functions.invoke('register-student-push',{body:{token:token.value}})
+    setPushStatus(error?'Nuk u regjistrua pajisja: '+error.message:'Njoftimet janë aktive në këtë pajisje.')
+   }))
+   pushListeners.current.push(await PushNotifications.addListener('registrationError',error=>{
+    setPushStatus('Gabim gjatë regjistrimit: '+String((error as any)?.error||'Provo përsëri.'))
+   }))
+   pushListeners.current.push(await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
+    const data=event.notification.data as any
+    if(data?.url)window.location.href=String(data.url)
+   }))
+   await PushNotifications.register()
+  }catch(error:any){setPushStatus(error?.message||'Nuk u aktivizuan njoftimet.')}
+ }
+ useEffect(()=>()=>{pushListeners.current.forEach(listener=>{void listener.remove()});pushListeners.current=[]},[])
  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'})},[messages,chatOpen,groupMessages,groupOpen])
  useEffect(()=>{const client=studentSupabase;if(!client||!groupOpen)return;const channel=client.channel('student-global-group').on('postgres_changes',{event:'*',schema:'public',table:'student_group_messages'},payload=>{const row:any=payload.new;if(!row?.id)return;setGroupMessages(v=>{const index=v.findIndex(x=>x.id===row.id);if(index>=0){const copy=v.slice();copy[index]=row;return copy}return [...v,row].sort((a,b)=>a.created_at.localeCompare(b.created_at)).slice(-150)})}).subscribe();return()=>{client.removeChannel(channel)}},[groupOpen])
  useEffect(()=>{const client=studentSupabase;if(!client||!conversation)return;const channel=client.channel('student-chat-'+conversation).on('postgres_changes',{event:'*',schema:'public',table:'chat_messages',filter:'conversation_id=eq.'+conversation},payload=>{const row=payload.new as ChatMessage;if(row?.id)setMessages(v=>v.some(x=>x.id===row.id)?v:v.concat(row))}).subscribe();return()=>{client.removeChannel(channel)}},[conversation])
@@ -410,7 +395,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
   async function deleteMessage(m:ChatMessage){if(!studentSupabase||!student||m.sender_id!==student.id)return;const stamp=new Date().toISOString();const {error}=await studentSupabase.from('chat_messages').update({deleted_at:stamp,body:null,attachment_url:null}).eq('id',m.id).eq('sender_id',student.id);if(!error)setMessages(v=>v.map(x=>x.id===m.id?{...x,deleted_at:stamp,body:null,attachment_url:null}:x))}
  async function closeChat(){if(recorder?.state==='recording')recorder.stop();setChatOpen(false);setConversation(null);setMessages([]);setDraft('')}
  return <>
-  <section className="student-hub" data-mode={mode}><div><span className="section-kicker">STUDENT SPACE / WEB STUDENT FOR ENGINEERING</span><h2>Hapësira jote e <em>studimit.</em></h2><p>Hyr me email dhe fjalëkalim për të ruajtur bisedat dhe për të marrë njoftime.</p></div><div className="student-hub-actions">{student&&profile?<><span className="student-greeting"><UserRound size={16}/> {profile.full_name}<small>{profile.branch} · Bachelor · Viti {profile.study_year===1?'i parë':profile.study_year===2?'i dytë':'i tretë'}</small></span><label className="student-email-pref"><input type="checkbox" checked={profile.email_notifications!==false} onChange={toggleEmailNotifications}/> Email për materiale të reja</label><small className="student-push-status"><Bell size={13}/> {pushStatus}</small><button type="button" onClick={()=>{setRecoveryMode(false);setChangePasswordMode(true);setNewPassword('');setAuthOpen(true);setAuthNotice('Vendos fjalëkalimin e ri për llogarinë tënde.')}}>Ndrysho fjalëkalimin</button><button type="button" onClick={()=>void issueRecoveryCode()} disabled={authBusy}>Kodi i rikuperimit</button><button onClick={signOut}><LogOut size={15}/> Dil</button></>:<button className="student-login-launch" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Hyr</button>}{student&&profile&&<><button type="button" className="student-chat-launch admin-message-launch" onClick={()=>void openChat()}><MessageCircle size={17}/> Mesazh administratorit</button><button type="button" className="student-group-launch" onClick={()=>void openStudentGroup()}><Users size={17}/> Grupi i studentëve</button></>}</div></section>
+  <section className="student-hub" data-mode={mode}><div><span className="section-kicker">STUDENT SPACE / WEB STUDENT FOR ENGINEERING</span><h2>Hapësira jote e <em>studimit.</em></h2><p>Hyr me email dhe fjalëkalim për të ruajtur bisedat dhe për të marrë njoftime.</p></div><div className="student-hub-actions">{student&&profile?<><span className="student-greeting"><UserRound size={16}/> {profile.full_name}<small>{profile.branch} · Bachelor · Viti {profile.study_year===1?'i parë':profile.study_year===2?'i dytë':'i tretë'}</small></span><label className="student-email-pref"><input type="checkbox" checked={profile.email_notifications!==false} onChange={toggleEmailNotifications}/> Email për materiale të reja</label><div className="student-push-control"><button type="button" className="student-push-toggle" onClick={()=>void enableStudentPush()}><Bell size={14}/> Aktivizo njoftimet</button><small className="student-push-status">{pushStatus}</small></div><button type="button" onClick={()=>{setRecoveryMode(false);setChangePasswordMode(true);setNewPassword('');setAuthOpen(true);setAuthNotice('Vendos fjalëkalimin e ri për llogarinë tënde.')}}>Ndrysho fjalëkalimin</button><button type="button" onClick={()=>void issueRecoveryCode()} disabled={authBusy}>Kodi i rikuperimit</button><button onClick={signOut}><LogOut size={15}/> Dil</button></>:<button className="student-login-launch" onClick={()=>setAuthOpen(true)}><LogIn size={16}/> Hyr</button>}{student&&profile&&<><button type="button" className="student-chat-launch admin-message-launch" onClick={()=>void openChat()}><MessageCircle size={17}/> Mesazh administratorit</button><button type="button" className="student-group-launch" onClick={()=>void openStudentGroup()}><Users size={17}/> Grupi i studentëve</button></>}</div></section>
   {authOpen&&<div className="student-modal-backdrop" onClick={()=>setAuthOpen(false)}><section className="student-modal" onClick={e=>e.stopPropagation()}><button className="student-modal-close" onClick={()=>setAuthOpen(false)}><X size={18}/></button><span className="section-kicker">VECTORBASE / LLOGARIA STUDENTORE</span><h2>{recoveryMode?'Rikupero fjalëkalimin':changePasswordMode?'Ndrysho fjalëkalimin':authMode==='register'?'Krijo llogari studentore':'Hyr në Vectorbase'}</h2>{recoveryCode&&<div className="student-recovery-code"><b>KODI YT PERSONAL I RIKUPERIMIT</b><strong>{recoveryCode}</strong><p>Shënoje ose ruaje në një vend të sigurt. Mos ia jep askujt. Ky kod shfaqet vetëm një herë.</p><button type="button" onClick={()=>{void navigator.clipboard?.writeText(recoveryCode);setAuthNotice('Kodi u kopjua. Ruaje në një vend të sigurt.')}}>Kopjo kodin</button><button type="button" onClick={()=>setRecoveryCode('')}>E ruajta kodin</button></div>}{recoveryMode?<form onSubmit={recoverPasswordWithCode}><label>Email i llogarisë<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Emaili me të cilin regjistrohesh"/></label><label>Kodi personal<input required value={recoveryCodeInput} onChange={e=>setRecoveryCodeInput(e.target.value.toUpperCase())} placeholder="Kodi që ruajte" autoCapitalize="characters"/></label><label>Fjalëkalimi i ri<input type="password" minLength={6} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Minimumi 6 karaktere"/></label><button className="student-primary" disabled={authBusy}>{authBusy?'Duke ndryshuar…':'Ndrysho fjalëkalimin'}</button><button type="button" onClick={()=>{setRecoveryMode(false);setAuthNotice('')}}>Kthehu te hyrja</button></form>:changePasswordMode?<form onSubmit={saveNewPassword}><label>Fjalëkalimi i ri<input type="password" minLength={6} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Minimumi 6 karaktere"/></label><button className="student-primary" disabled={authBusy}>{authBusy?'Duke ruajtur…':'Ruaj fjalëkalimin e ri'}</button><button type="button" onClick={()=>setChangePasswordMode(false)}>Anulo</button></form>:<><div className="student-auth-modes"><button type="button" className={authMode==='login'?'active':''} onClick={()=>{setAuthMode('login');setAuthNotice('')}}>Hyr</button><button type="button" className={authMode==='register'?'active':''} onClick={()=>{setAuthMode('register');setAuthNotice('')}}>Regjistrohu</button></div><form onSubmit={authenticate}>{authMode==='register'&&<><label>Emri<input required value={firstName} onChange={e=>setFirstName(e.target.value)} placeholder="Emri"/></label><label>Mbiemri<input required value={lastName} onChange={e=>setLastName(e.target.value)} placeholder="Mbiemri"/></label><label>Dega e inxhinierisë<select required value={branch} onChange={e=>setBranch(e.target.value)}><option>Inxhinieri Informatike</option><option>Inxhinieri Elektronike</option><option>Inxhinieri Telekomunikacioni</option><option>Inxhinieri Elektrike</option></select></label><label>Viti i studimit<select required value={studyYear} onChange={e=>setStudyYear(e.target.value)}><option value="1">Viti i parë</option><option value="2">Viti i dytë</option><option value="3">Viti i tretë</option></select></label></>}<label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="email@..."/></label><label>Fjalëkalimi<input type="password" minLength={6} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Minimumi 6 karaktere"/></label><button className="student-primary" disabled={authBusy}>{authBusy?'Duke punuar…':authMode==='register'?'Krijo llogarinë':'Hyr'}</button></form>{authMode==='login'&&<button type="button" className="student-forgot-link" onClick={()=>{setRecoveryMode(true);setChangePasswordMode(false);setRecoveryCode('');setAuthNotice('Përdor emailin e llogarisë dhe kodin personal. Nuk dërgohet asnjë email.')}}>Kam harruar fjalëkalimin</button>}</>}{authNotice&&<p className="notice">{authNotice}</p>}</section></div>}
   {groupOpen&&<div className="student-group-backdrop" onClick={()=>setGroupOpen(false)}><section className="student-group-window" onClick={e=>e.stopPropagation()}><header><div className="student-group-avatar"><Users size={20}/></div><div><b>GRUPI I STUDENTËVE</b><small>Të gjitha degët · Të gjitha vitet e studimit</small></div><button type="button" onClick={()=>setGroupOpen(false)} aria-label="Mbyll grupin"><X size={19}/></button></header><div className="student-group-intro"><strong>Një universitet. Një komunitet.</strong><span>Mirë se erdhe, {profile?.full_name||'student'}! Të gjithë studentët e regjistruar mund të bisedojnë këtu.</span></div><div className="student-group-messages">{groupBusy&&!groupMessages.length?<p className="student-group-empty">Po ngarkohet grupi…</p>:groupMessages.length?groupMessages.map(m=><article key={m.id} onContextMenu={e=>{e.preventDefault();if(m.sender_id===student?.id)void deleteGroupMessage(m)}} onTouchStart={()=>{if(m.sender_id===student?.id)groupPressTimer.current=window.setTimeout(()=>void deleteGroupMessage(m),700)}} onTouchEnd={()=>{if(groupPressTimer.current)window.clearTimeout(groupPressTimer.current)}} className={'student-group-message '+(m.sender_id===student?.id?'mine':'')+(m.sender_role==='admin'?' from-admin':'')}><div className="student-group-message-meta"><b>{m.sender_role==='admin'?'Ledjan Bitri - Admin':m.sender_id===student?.id?'Ti':(m.sender_name||'Student')}</b><small>{new Date(m.created_at).toLocaleString('sq-AL',{dateStyle:'short',timeStyle:'short'})}</small></div>{m.body&&<p>{m.body}</p>}{m.attachment_type==='audio'&&m.attachment_url&&<audio controls src={m.attachment_url}/ >}{m.attachment_type==='image'&&m.attachment_url&&<a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="student-chat-image" src={m.attachment_url} alt={m.attachment_name||'Foto'}/></a>}{m.attachment_type==='file'&&m.attachment_url&&<a className="student-chat-file" href={m.attachment_url} target="_blank" rel="noreferrer"><FileText size={16}/>{m.attachment_name||'Hap skedarin'}</a>}</article>):<p className="student-group-empty">Grupi sapo ka nisur. Shkruaj mesazhin e parë!</p>}<div ref={endRef}/></div><form className="student-group-compose enhanced-chat-compose" onSubmit={e=>void sendGroupMessage(e)}><input ref={groupFileRef} type="file" hidden onChange={e=>{void sendGroupFile(e.target.files?.[0]);e.currentTarget.value=''}}/><button type="button" title="Bashkëngjit skedar" onClick={()=>groupFileRef.current?.click()}><Paperclip size={18}/></button><button type="button" title="Emoji" onClick={()=>setGroupEmojiOpen(v=>!v)}><Smile size={18}/></button><button type="button" className={groupRecording?'recording':''} title="Mesazh zanor" onClick={()=>void recordGroupAudio()}>{groupRecording?<Square size={18}/>:<Mic size={18}/>}</button><textarea rows={1} maxLength={3000} value={groupDraft} onChange={e=>setGroupDraft(e.target.value)} placeholder="Shkruaj për të gjithë studentët…"/><button type="submit" disabled={groupBusy||!groupDraft.trim()}><Send size={18}/></button>{groupEmojiOpen&&<div className="chat-emoji-picker">{'😀 😍 😂 🥹 😎 👍 ❤️ 🔥 🎓 📚 💡 👏 🙌 🤝'.split(' ').map(x=><button type="button" key={x} onClick={()=>setGroupDraft(v=>v+x)}>{x}</button>)}</div>}</form>{groupError&&<p className="student-group-error">{groupError}</p>}<footer>VECTOR BASE · KOMUNITETI STUDENTOR</footer></section></div>}
   {chatOpen&&<div className="chat-window admin-message-window" role="dialog" aria-modal="true" aria-label="Mesazh administratorit"><header><div><b>MESAZHET E ADMINISTRATORIT</b><small>Bisedë private me administratorin</small></div><button type="button" onClick={closeChat} aria-label="Mbyll mesazhet"><X size={18}/></button></header>
