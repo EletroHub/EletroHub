@@ -32,5 +32,13 @@ Deno.serve(async (req: Request) => {
     user_id: user.id, token, platform: "android", updated_at: new Date().toISOString(),
   }, { onConflict: "token" });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: cors });
+  const now = new Date().toISOString();
+  const { error: deviceError } = await admin.from("student_push_device_status").upsert({
+    user_id: user.id,
+    platform: "android",
+    last_registered_at: now,
+    updated_at: now,
+  }, { onConflict: "user_id" });
+  if (deviceError) return new Response(JSON.stringify({ error: deviceError.message }), { status: 500, headers: cors });
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers: cors });
 });
