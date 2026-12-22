@@ -167,11 +167,11 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
    try{
     const received=await PushNotifications.addListener('pushNotificationReceived',event=>{
      const data=(event as any).data||{}
-     void trackStudentActivity(client,'notification_received',{entityId:data.entityId||data.materialId||data.resourceId||null,entityTitle:event.title||'Njoftim i ri',metadata:{platform:'android',entity_type:data.entityType||'study_material'}})
+     void trackStudentActivity(client,'notification_received',{entityId:data.entityId||data.materialId||data.resourceId||null,entityTitle:data.entityTitle||event.title||'Njoftim i ri',metadata:{platform:'android',entity_type:data.entityType||'study_material',resource_type:data.resourceType||null}})
     })
     const opened=await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
      const data=event.notification.data as any
-     void trackStudentActivity(client,'notification_open',{entityId:data?.entityId||data?.materialId||data?.resourceId||null,entityTitle:event.notification.title||'Njoftim i ri',metadata:{platform:'android',entity_type:data?.entityType||'study_material'}})
+     void trackStudentActivity(client,'notification_open',{entityId:data?.entityId||data?.materialId||data?.resourceId||null,entityTitle:data?.entityTitle||event.notification.title||'Njoftim i ri',metadata:{platform:'android',entity_type:data?.entityType||'study_material',resource_type:data?.resourceType||null}})
      if(data?.url)window.location.href=String(data.url)
     })
     if(live)notificationTrackingListeners.current=[received,opened]
