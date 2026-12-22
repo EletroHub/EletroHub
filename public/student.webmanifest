@@ -10,7 +10,8 @@
   "background_color": "#07152d",
   "theme_color": "#07152d",
   "icons": [
-    { "src": "/student-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
-    { "src": "/student-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+    { "src": "/student-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/student-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/student-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
