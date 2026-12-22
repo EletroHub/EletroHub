@@ -1,4 +1,5 @@
 name: Validate Vectorbase Web Build
+# PWA manifest and icon assets are validated by the same build
 
 on:
   pull_request:
