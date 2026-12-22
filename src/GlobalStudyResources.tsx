@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase'
 import { studentSupabase } from './lib/studentSupabase'
 import { uploadStorageFile } from './lib/storageUpload'
 
-type ResourceType = 'assignment' | 'course' | 'laboratory'
+type ResourceType = 'assignment' | 'course' | 'laboratory' | 'thesis'
 type GlobalResource = {
   id: string
   title: string
@@ -20,8 +20,8 @@ type GlobalResource = {
   original_file_name: string
   created_at: string
 }
-const typeLabels: Record<ResourceType,string> = { assignment: 'Detyrë kursi', course: 'Kurs', laboratory: 'Laborator' }
-const typeIcons = { assignment: ClipboardList, course: BookOpen, laboratory: FlaskConical }
+const typeLabels: Record<ResourceType,string> = { assignment: 'Detyrë kursi', course: 'Kurs', laboratory: 'Laborator', thesis: 'Teza ndër vite' }
+const typeIcons = { assignment: ClipboardList, course: BookOpen, laboratory: FlaskConical, thesis: GraduationCap }
 const years = [{value:'',label:'Të gjitha vitet'},{value:'1',label:'Viti i parë'},{value:'2',label:'Viti i dytë'},{value:'3',label:'Viti i tretë'},{value:'4',label:'Viti i katërt'},{value:'5',label:'Viti i pestë'},{value:'6',label:'Viti i gjashtë'}]
 const branches = ['Inxhinieri Elektronike','Inxhinieri Informatike','Inxhinieri Telekomunikacioni','Inxhinieri Elektrike']
 
@@ -48,10 +48,10 @@ export function GlobalStudyResources() {
     return rows.filter(row=>(type==='all'||row.resource_type===type)&&(!year||String(row.study_year)===year)&&(!branch||row.branch===branch)&&(!q||[row.title,row.description,row.subject_name,row.branch,'viti '+row.study_year,typeLabels[row.resource_type],row.original_file_name].filter(Boolean).join(' ').toLocaleLowerCase('sq').includes(q)))
   },[rows,query,type,year,branch])
   return <section className="global-resources" id="global-study-resources">
-    <div className="global-resources-heading"><div><span className="section-kicker">OPEN ACADEMIC ARCHIVE / ALL YEARS</span><h2>Detyra, kurse &amp; <em>laboratorë.</em></h2><p>Një arkiv i përbashkët për të gjitha vitet. Kërko sipas emrit, vitit, degës ose llojit të materialit.</p></div><span className="global-resources-count"><b>{loading?'—':filtered.length.toString().padStart(2,'0')}</b><small>REZULTATE</small></span></div>
+    <div className="global-resources-heading"><div><span className="section-kicker">OPEN ACADEMIC ARCHIVE / ALL YEARS</span><h2>Detyra, kurse, laboratorë &amp; <em>teza ndër vite.</em></h2><p>Një arkiv i përbashkët për të gjitha vitet, përfshirë tezat e viteve të kaluara. Kërko sipas emrit, vitit, degës ose llojit.</p></div><span className="global-resources-count"><b>{loading?'—':filtered.length.toString().padStart(2,'0')}</b><small>REZULTATE</small></span></div>
     <div className="global-resource-toolbar">
       <label className="global-resource-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="P.sh. laborator viti i tretë…"/></label>
-      <select value={type} onChange={e=>setType(e.target.value as any)} aria-label="Lloji i materialit"><option value="all">Të gjitha kategoritë</option><option value="assignment">Detyra kursi</option><option value="course">Kurse</option><option value="laboratory">Laboratorë</option></select>
+      <select value={type} onChange={e=>setType(e.target.value as any)} aria-label="Lloji i materialit"><option value="all">Të gjitha kategoritë</option><option value="assignment">Detyra kursi</option><option value="course">Kurse</option><option value="laboratory">Laboratorë</option><option value="thesis">Teza ndër vite</option></select>
       <select value={year} onChange={e=>setYear(e.target.value)} aria-label="Viti i studimit">{years.map(y=><option key={y.value} value={y.value}>{y.label}</option>)}</select>
       <select value={branch} onChange={e=>setBranch(e.target.value)} aria-label="Dega"><option value="">Të gjitha degët</option>{branches.map(b=><option key={b}>{b}</option>)}</select>
     </div>
@@ -117,10 +117,10 @@ export function AdminGlobalResources() {
   }
   return <div className="admin-global-resources">
     <section className="admin-global-resource-form">
-      <div className="admin-global-resource-heading"><div><span className="section-kicker">SHARED ACADEMIC ARCHIVE / ALL YEARS</span><h2>Publiko detyra, kurse &amp; laboratorë</h2><p>Çdo material publikohet në një arkiv të përbashkët dhe u shfaqet studentëve të të gjitha viteve. Viti që zgjedh përdoret si etiketë dhe filtër kërkimi — nuk e kufizon shfaqjen.</p></div><UploadCloud size={28}/></div>
+      <div className="admin-global-resource-heading"><div><span className="section-kicker">SHARED ACADEMIC ARCHIVE / ALL YEARS</span><h2>Publiko detyra, kurse, laboratorë &amp; teza ndër vite</h2><p>Çdo material publikohet në të njëjtin arkiv. Për tezat, zgjidh “Teza ndër vite” dhe plotëso vitin akademik, degën dhe vitin e studimit.</p></div><UploadCloud size={28}/></div>
       <form onSubmit={publish}>
         <div className="admin-fields">
-          <label>Lloji<select value={type} onChange={e=>setType(e.target.value as ResourceType)}><option value="assignment">Detyrë kursi</option><option value="course">Kurs</option><option value="laboratory">Laborator</option></select></label>
+          <label>Lloji<select value={type} onChange={e=>setType(e.target.value as ResourceType)}><option value="assignment">Detyrë kursi</option><option value="course">Kurs</option><option value="laboratory">Laborator</option><option value="thesis">Teza ndër vite</option></select></label>
           <label>Viti që etiketon materialin<select value={year} onChange={e=>setYear(e.target.value)}>{years.filter(y=>y.value).map(y=><option key={y.value} value={y.value}>{y.label}</option>)}</select></label>
           <label className="admin-wide">Emri i materialit<input required maxLength={180} value={title} onChange={e=>setTitle(e.target.value)} placeholder="P.sh. Laborator i Elektronikës Analogjike"/></label>
           <label>Dega (opsionale)<select value={branch} onChange={e=>setBranch(e.target.value)}><option value="">Të gjitha degët</option>{branches.map(b=><option key={b}>{b}</option>)}</select></label>
