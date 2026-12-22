@@ -158,6 +158,29 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  const [student,setStudent]=useState<any>(null),[profile,setProfile]=useState<Profile|null>(null)
  const [pushStatus,setPushStatus]=useState('Po kontrollohen njoftimet…')
  const pushListeners=useRef<{remove:()=>Promise<void>}[]>([])
+ const notificationTrackingListeners=useRef<{remove:()=>Promise<void>}[]>([])
+ useEffect(()=>{
+  const client=studentSupabase
+  if(!client||!student||(window as any).Capacitor?.isNativePlatform?.()!==true)return
+  let live=true
+  const attach=async()=>{
+   try{
+    const received=await PushNotifications.addListener('pushNotificationReceived',event=>{
+     const data=(event as any).data||{}
+     void trackStudentActivity(client,'notification_received',{entityId:data.entityId||data.materialId||data.resourceId||null,entityTitle:event.title||'Njoftim i ri',metadata:{platform:'android',entity_type:data.entityType||'study_material'}})
+    })
+    const opened=await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
+     const data=event.notification.data as any
+     void trackStudentActivity(client,'notification_open',{entityId:data?.entityId||data?.materialId||data?.resourceId||null,entityTitle:event.notification.title||'Njoftim i ri',metadata:{platform:'android',entity_type:data?.entityType||'study_material'}})
+     if(data?.url)window.location.href=String(data.url)
+    })
+    if(live)notificationTrackingListeners.current=[received,opened]
+    else {await received.remove();await opened.remove()}
+   }catch(error){console.warn('Notification analytics listeners unavailable:',error)}
+  }
+  void attach()
+  return()=>{live=false;notificationTrackingListeners.current.forEach(listener=>{void listener.remove()});notificationTrackingListeners.current=[]}
+ },[student?.id])
  const [authOpen,setAuthOpen]=useState(false),[authBusy,setAuthBusy]=useState(false),[authNotice,setAuthNotice]=useState('')
  const [email,setEmail]=useState(''),[password,setPassword]=useState('')
  const [authMode,setAuthMode]=useState<'login'|'register'>('login')
@@ -195,10 +218,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
    pushListeners.current.push(await PushNotifications.addListener('registrationError',error=>{
     setPushStatus('Gabim gjatë regjistrimit: '+String((error as any)?.error||'Provo përsëri.'))
    }))
-   pushListeners.current.push(await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
-    const data=event.notification.data as any
-    if(data?.url)window.location.href=String(data.url)
-   }))
+
    await PushNotifications.register()
   }catch(error:any){setPushStatus(error?.message||'Nuk u aktivizuan njoftimet.')}
  }
