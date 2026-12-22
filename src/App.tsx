@@ -17,12 +17,23 @@ const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landin
 
 function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
   const apkUrl='https://github.com/EletroHub/EletroHub/releases/download/student-apk/Vectorbase-Student.apk'
+  const downloadAndroid=()=>{
+    void trackStudentActivity(studentSupabase,'app_download',{metadata:{platform:'android',source:'website'}})
+    window.location.href=apkUrl
+  }
+  const installIOS=()=>{
+    window.alert('Për iPhone: hape Vectorbase në Safari → shtyp Share (ikona e katrorit me shigjetë) → Add to Home Screen / Shto në ekranin kryesor → Add. Pastaj hape nga ikona e re. Ky është instalimi web (PWA), jo shkarkim IPA nga App Store.')
+  }
   return <div className={compact?'student-install-wrap compact':'student-install-wrap'}>
-    <a className="student-install-button" href={apkUrl} download="Vectorbase-Student.apk" onClick={e=>{e.preventDefault();void trackStudentActivity(studentSupabase,'app_download',{metadata:{platform:'android',source:'website'}}).finally(()=>{window.location.href=apkUrl})}}>
+    <a className="student-install-button" href={apkUrl} onClick={e=>{e.preventDefault();downloadAndroid()}}>
       <Download size={16}/>
-      {compact?'Shkarko aplikacionin':'Shkarko aplikacionin Android'}
+      {compact?'Android':'Shkarko në Android'}
     </a>
-    {!compact&&<small className="student-install-message" role="note">Shkarko APK-në dhe hape për ta instaluar. Nëse je brenda Instagramit, zgjidh “Open in Chrome” nëse shkarkimi nuk nis.</small>}
+    <button type="button" className="student-install-button student-install-ios" onClick={installIOS}>
+      <Download size={16}/>
+      {compact?'iPhone / iOS':'Instalo në iPhone / iOS'}
+    </button>
+    {!compact&&<small className="student-install-message" role="note">Android: shkarko APK-në dhe instaloje. iPhone: përdor Safari dhe shtoje faqen në ekranin kryesor. Për njoftimet në iPhone, hape nga ikona dhe lejo njoftimet.</small>}
   </div>
 }
 
