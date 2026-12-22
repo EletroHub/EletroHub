@@ -106,7 +106,7 @@ Deno.serve(async(req:Request)=>{
     const response=await fetch("https://fcm.googleapis.com/v1/projects/"+projectId+"/messages:send",{method:"POST",headers:{"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({message:{token:sub.token,notification:{title:"Material i ri në Vectorbase",body:subjectName+" · "+(m.title||"Material i ri")},android:{priority:"HIGH",notification:{channel_id:"student_materials",sound:"default"}},data:{entityId:String(m.id),entityType,materialId:isGlobal?"":String(m.id),resourceId:isGlobal?String(m.id):"",url:"https://vectorbaseforstudents.netlify.app/"}}})});
     const result=await response.json().catch(()=>({}));
     if(!response.ok){
-     if(response.status===404||result?.error?.details?.some((d:any)=>d.errorCode==="UNREGISTERED"))await admin.from("student_push_subscriptions").delete().eq("id",sub.id);
+     if(response.status===404||result?.error?.details?.some((d:any)=>d.errorCode==="UNREGISTERED")){await admin.from("student_push_subscriptions").delete().eq("id",sub.id);const {count}=await admin.from("student_push_subscriptions").select("id",{count:"exact",head:true}).eq("user_id",sub.user_id);if((count??0)===0)await admin.from("student_push_device_status").delete().eq("user_id",sub.user_id);}
      throw new Error(result?.error?.message||"FCM HTTP "+response.status);
     }
     pushSent++;await recordDelivery(admin,{...base,status:"accepted",provider_message_id:result.name||null,error_message:null});
