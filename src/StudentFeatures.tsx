@@ -185,9 +185,10 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
   const client=studentSupabase
   if(!client||!student?.id||(window as any).Capacitor?.isNativePlatform?.()===true||!('serviceWorker' in navigator))return
   const onMessage=(event:MessageEvent)=>{
-   if(event.data?.type!=='VECTORBASE_PUSH_RECEIVED')return
+   const type=event.data?.type
+   if(type!=='VECTORBASE_PUSH_RECEIVED'&&type!=='VECTORBASE_PUSH_OPEN')return
    const data=event.data.data||{}
-   void trackStudentActivity(client,'notification_received',{entityId:data.entityId||null,entityTitle:data.entityTitle||'Njoftim i ri',metadata:{platform:'web',entity_type:data.entityType||'study_material'}})
+   void trackStudentActivity(client,type==='VECTORBASE_PUSH_OPEN'?'notification_open':'notification_received',{entityId:data.entityId||null,entityTitle:data.entityTitle||'Njoftim i ri',metadata:{platform:'web',entity_type:data.entityType||'study_material'}})
   }
   navigator.serviceWorker.addEventListener('message',onMessage)
   return()=>navigator.serviceWorker.removeEventListener('message',onMessage)
