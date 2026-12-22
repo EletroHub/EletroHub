@@ -880,3 +880,19 @@
 .native-contact-footer p{margin:7px 0 13px;color:var(--n-muted);font-size:13px}
 .native-contact-footer a{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border:1px solid #315b59;border-radius:12px;background:#12332f;color:#8df0c0;text-decoration:none;font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .native-contact-footer a:hover{background:#19483d;border-color:#39d98a}
+
+
+/* Password recovery and administrator reset */
+.student-recovery-code{display:grid;gap:10px;margin:16px 0;padding:16px;border:1px solid rgba(67,211,190,.45);border-radius:14px;background:rgba(67,211,190,.08)}
+.student-recovery-code>b{font-size:11px;letter-spacing:.12em;color:#63d9c7}
+.student-recovery-code>strong{font-size:clamp(18px,4vw,24px);letter-spacing:.08em;overflow-wrap:anywhere;color:var(--text,#f5f7fa)}
+.student-recovery-code>p{margin:0;font-size:13px;line-height:1.5;color:var(--muted,#aab4c3)}
+.student-recovery-code>button,.student-forgot-link,.admin-reset-student{border:0;background:transparent;color:#45cbb9;font-weight:700;cursor:pointer}
+.student-forgot-link{display:block;margin:12px auto 0;text-decoration:underline;text-underline-offset:3px}
+.admin-reset-student{padding:9px 12px;border:1px solid rgba(69,203,185,.35);border-radius:9px;white-space:nowrap}
+.admin-reset-password-form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;flex-basis:100%;padding:12px;margin-top:8px;border:1px solid rgba(69,203,185,.3);border-radius:12px;background:rgba(69,203,185,.06)}
+.admin-reset-password-form label{display:grid;gap:6px;flex:1;min-width:190px;font-size:12px}
+.admin-reset-password-form input{min-height:40px;padding:9px 11px;border:1px solid var(--border,#344054);border-radius:8px;background:var(--surface,#101827);color:inherit}
+.admin-reset-password-form button{min-height:40px;padding:9px 13px;border:0;border-radius:8px;background:#1e9e8d;color:white;font-weight:700;cursor:pointer}
+.admin-reset-password-form button[type=button]{background:transparent;color:inherit;border:1px solid var(--border,#344054)}
+@media(max-width:640px){.admin-reset-password-form{align-items:stretch}.admin-reset-password-form label{flex-basis:100%}.admin-reset-password-form button{flex:1}}
