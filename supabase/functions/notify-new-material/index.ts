@@ -88,6 +88,10 @@ Deno.serve(async(req:Request)=>{
   subscriptions=data||[];
  }
  let pushSent=0,pushFailed=0;
+ const subscribedUsers=new Set(subscriptions.map((s:any)=>s.user_id));
+ for(const profile of (profiles??[]).filter((p:any)=>!subscribedUsers.has(p.user_id))){
+  await recordDelivery(admin,{entity_id:m.id,entity_type:entityType,entity_title:String(m.title||subjectName),subject_title:subjectName,user_id:profile.user_id,subscription_id:null,platform:"android",status:"not_registered",error_message:"Studenti nuk ka pajisje të regjistruar për njoftime.",sent_at:new Date().toISOString()});
+ }
  if(subscriptions.length){
   const raw=Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   let accessToken:string|null=null,projectId:string|null=null,setupError:string|null=null;
