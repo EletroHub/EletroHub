@@ -305,7 +305,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
   try{
    const {error}=await client.auth.updateUser({password:newPassword});
    if(error)throw error;
-   setRecoveryMode(false);setNewPassword('');setPassword('');
+   setRecoveryMode(false);setChangePasswordMode(false);setNewPassword('');setPassword('');
    setAuthNotice('Fjalëkalimi u ndryshua me sukses. Tani mund të hysh me të njëjtin email dhe fjalëkalimin e ri.');
   }catch(e:any){setAuthNotice(e.message||'Fjalëkalimi nuk u ndryshua. Hape përsëri lidhjen e emailit dhe provo sërish.')}
   finally{setAuthBusy(false)}
@@ -455,10 +455,24 @@ export function ProjectManagement() {
 type AdminStudent = { user_id:string; email:string|null; full_name:string; branch:string; study_year:number; approved:boolean; created_at:string }
 
 export function StudentDirectory() {
- const [rows,setRows]=useState<AdminStudent[]>([]),[query,setQuery]=useState(''),[filter,setFilter]=useState<'all'|'approved'|'inactive'>('all'),[loading,setLoading]=useState(true),[error,setError]=useState(''),[deleting,setDeleting]=useState<string|null>(null)
+ const [rows,setRows]=useState<AdminStudent[]>([]),[query,setQuery]=useState(''),[filter,setFilter]=useState<'all'|'approved'|'inactive'>('all'),[loading,setLoading]=useState(true),[error,setError]=useState(''),[deleting,setDeleting]=useState<string|null>(null),[resetStudent,setResetStudent]=useState<string|null>(null),[resetPassword,setResetPassword]=useState(''),[resetBusy,setResetBusy]=useState(false),[resetNotice,setResetNotice]=useState('')
  const load=async()=>{if(!supabase)return;setLoading(true);const {data:{user:currentUser}}=await supabase.auth.getUser();const {data,error}=await supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('full_name',{ascending:true});if(error)setError(error.message);else{const visible=(data||[]).filter((row:any)=>!(currentUser?.app_metadata?.role==='admin'&&row.user_id===currentUser.id));setRows(visible as AdminStudent[]);setError('')}setLoading(false)}
  useEffect(()=>{load();if(!supabase)return;const channel=supabase.channel('admin-student-directory').on('postgres_changes',{event:'*',schema:'public',table:'student_profiles'},()=>{void load()}).subscribe();return()=>{supabase?.removeChannel(channel)}},[])
  const shown=rows.filter(r=>(filter==='all'||(filter==='approved'?r.approved:!r.approved))&&[r.full_name||'',r.email||'',r.branch||''].join(' ').toLowerCase().includes(query.toLowerCase()))
+ async function resetStudentPassword(e:FormEvent,row:AdminStudent){
+  e.preventDefault();if(!supabase||resetPassword.length<6)return;
+  setResetBusy(true);setResetNotice('');
+  try{
+   const {data,error}=await supabase.functions.invoke('student-password-manager',{body:{action:'admin_reset',user_id:row.user_id,password:resetPassword}});
+   if(error)throw error;if(data?.error)throw new Error(data.error);
+   if(!data?.success)throw new Error('Serveri nuk konfirmoi rivendosjen.');
+   setResetPassword('');setResetStudent(null);setResetNotice('Fjalëkalimi për '+(row.full_name||'studentin')+' u rivendos. Jepja fjalëkalimin e ri drejtpërdrejt studentit.');
+  }catch(e:any){
+   let message=e?.message||'Fjalëkalimi nuk u rivendos.';
+   const response=e?.context;if(response&&typeof response.clone==='function'){try{const details=await response.clone().json();if(details?.error)message=details.error}catch{}}
+   setResetNotice(message);
+  }finally{setResetBusy(false)}
+ }
  async function deleteStudent(row:AdminStudent){
   const identity=row.email?row.full_name+' ('+row.email+')':row.full_name
   if(!window.confirm('Je i sigurt që dëshiron të fshish përgjithmonë llogarinë e '+identity+'? Do të fshihen edhe të gjitha bisedat dhe mesazhet e tij. Ky veprim nuk mund të zhbëhet.'))return
@@ -475,8 +489,8 @@ export function StudentDirectory() {
  }
  return <section className="admin-inbox admin-student-directory"><div className="admin-inbox-head"><div><span className="section-kicker">STUDENT DATABASE / ACCOUNTS</span><h2>Databaza e studentëve</h2><p>Menaxho llogaritë studentore, të dhënat dhe statusin e tyre.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{rows.length} studentë</span><button type="button" onClick={()=>void load()}>Rifresko</button></div></div>
   <div className="admin-directory-toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko me emër, email ose degë…"/><div><button type="button" className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>Të gjithë</button><button type="button" className={filter==='approved'?'active':''} onClick={()=>setFilter('approved')}>Aktivë</button><button type="button" className={filter==='inactive'?'active':''} onClick={()=>setFilter('inactive')}>Jo aktivë</button></div></div>
-  {loading?<p className="study-empty small">Po ngarkohet databaza…</p>:shown.length?<div className="admin-student-list">{shown.map(row=><article key={row.user_id}><span className="admin-student-avatar">{(row.full_name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('')}</span><div className="admin-student-details"><b>{row.full_name||'Pa emër'}</b><span>{row.email||'Pa email'}</span><small>{row.branch||'Degë e papërcaktuar'} · Bachelor · Viti {row.study_year===1?'i parë':row.study_year===2?'i dytë':row.study_year===3?'i tretë':row.study_year} · {new Date(row.created_at).toLocaleDateString('sq-AL')}</small></div><span className={row.approved?'admin-student-status active':'admin-student-status'}>{row.approved?'AKTIV':'JO AKTIV'}</span><button type="button" className="admin-delete-student" disabled={!!deleting} onClick={()=>void deleteStudent(row)}><Trash2 size={15}/>{deleting===row.user_id?'Duke fshirë…':'Fshi llogarinë'}</button></article>)}</div>:<p className="study-empty small">Nuk u gjetën profile në këtë kategori.</p>}
-  {error&&<p className="notice error" role="alert">{error}</p>}
+  {loading?<p className="study-empty small">Po ngarkohet databaza…</p>:shown.length?<div className="admin-student-list">{shown.map(row=><article key={row.user_id}><span className="admin-student-avatar">{(row.full_name||'Student').trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('')}</span><div className="admin-student-details"><b>{row.full_name||'Pa emër'}</b><span>{row.email||'Pa email'}</span><small>{row.branch||'Degë e papërcaktuar'} · Bachelor · Viti {row.study_year===1?'i parë':row.study_year===2?'i dytë':row.study_year===3?'i tretë':row.study_year} · {new Date(row.created_at).toLocaleDateString('sq-AL')}</small></div><span className={row.approved?'admin-student-status active':'admin-student-status'}>{row.approved?'AKTIV':'JO AKTIV'}</span><button type="button" className="admin-reset-student" disabled={!!deleting||resetBusy} onClick={()=>{setResetStudent(v=>v===row.user_id?null:row.user_id);setResetPassword('');setResetNotice('')}}>Rivendos fjalëkalimin</button><button type="button" className="admin-delete-student" disabled={!!deleting||resetBusy} onClick={()=>void deleteStudent(row)}><Trash2 size={15}/>{deleting===row.user_id?'Duke fshirë…':'Fshi llogarinë'}</button>{resetStudent===row.user_id&&<form className="admin-reset-password-form" onSubmit={e=>void resetStudentPassword(e,row)}><label>Fjalëkalimi i ri për {row.full_name||'studentin'}<input type="text" minLength={6} required value={resetPassword} onChange={e=>setResetPassword(e.target.value)} placeholder="Minimumi 6 karaktere" autoComplete="new-password"/></label><button type="submit" disabled={resetBusy||resetPassword.length<6}>{resetBusy?'Duke rivendosur…':'Ruaj fjalëkalimin e ri'}</button><button type="button" onClick={()=>setResetStudent(null)}>Anulo</button></form>}</article>)}</div>:<p className="study-empty small">Nuk u gjetën profile në këtë kategori.</p>}
+  {resetNotice&&<p className={resetNotice.includes('u rivendos')?'notice':'notice error'} role="status">{resetNotice}</p>}{error&&<p className="notice error" role="alert">{error}</p>}
  </section>
 }
 
