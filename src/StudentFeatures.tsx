@@ -4,7 +4,7 @@ import { MessageCircle, Users, X, Send, UserRound, LogIn, UserPlus, LogOut, Mic,
 import { studentSupabase } from './lib/studentSupabase'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { supabase } from './lib/supabase'
-import { trackStudentActivity } from './lib/activity'
+import { trackStudentActivity, trackStudentAppPresence } from './lib/activity'
 
 const WEB_PUSH_PUBLIC_KEY = 'BG6qZCGVfkO6NqgnO1bdldGZWDNlT6NofsyOBVUVxbvpQJV2WD0VTcSbKY1xZugigPTgH90YxFrTqFVIZg1gf94'
 const STUDENT_AUTH_REDIRECT = 'https://vectorbaseforstudents.netlify.app/'
@@ -171,7 +171,7 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  const [recorder,setRecorder]=useState<MediaRecorder|null>(null)
  const [groupOpen,setGroupOpen]=useState(false),[groupMessages,setGroupMessages]=useState<any[]>([]),[groupDraft,setGroupDraft]=useState(''),[groupBusy,setGroupBusy]=useState(false),[groupError,setGroupError]=useState(''),[groupEmojiOpen,setGroupEmojiOpen]=useState(false),[groupRecording,setGroupRecording]=useState(false); const groupRecorder=useRef<MediaRecorder|null>(null); const groupFileRef=useRef<HTMLInputElement|null>(null); const groupPressTimer=useRef<number|null>(null)
  const endRef=useRef<HTMLDivElement>(null)
- useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile)};client.auth.getSession().then(({data})=>{void syncProfile(data.session?.user||null);const native=(window as any).Capacitor?.isNativePlatform?.()===true;const key='vectorbase-activity-'+(native?'app':'web');try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');void trackStudentActivity(client,native?'app_open':'page_view',{metadata:{platform:native?'android':'web',path:window.location.pathname}})}}catch{void trackStudentActivity(client,native?'app_open':'page_view',{metadata:{platform:native?'android':'web'}})}});const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
+ useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile);if(u&&(window as any).Capacitor?.isNativePlatform?.())void trackStudentAppPresence(client)};client.auth.getSession().then(({data})=>{void syncProfile(data.session?.user||null)});const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
  async function enableStudentPush(){
   const native=(window as any).Capacitor?.isNativePlatform?.()===true
   const client=studentSupabase
@@ -445,6 +445,8 @@ export function StudentDirectory() {
 export function StudentAnalytics() {
  const [rows,setRows]=useState<any[]>([])
  const [profiles,setProfiles]=useState<any[]>([])
+ const [deliveries,setDeliveries]=useState<any[]>([])
+ const [devices,setDevices]=useState<any[]>([])
  const [query,setQuery]=useState('')
  const [filter,setFilter]=useState('all')
  const [selected,setSelected]=useState<string|null>(null)
@@ -453,36 +455,81 @@ export function StudentAnalytics() {
  const load=async()=>{
   if(!supabase)return
   setLoading(true);setError('')
-  const [eventsResult,profilesResult]=await Promise.all([
-   supabase.from('student_activity_events').select('id,user_id,event_type,entity_id,entity_title,metadata,created_at').order('created_at',{ascending:false}).limit(1500),
-   supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('full_name')
+  const [eventsResult,profilesResult,deliveriesResult,devicesResult]=await Promise.all([
+   supabase.from('student_activity_events').select('id,user_id,event_type,entity_id,entity_title,metadata,created_at').order('created_at',{ascending:false}).limit(3000),
+   supabase.from('student_profiles').select('user_id,email,full_name,branch,study_year,approved,created_at').order('full_name'),
+   supabase.from('student_notification_deliveries').select('id,entity_id,entity_type,entity_title,subject_title,user_id,subscription_id,status,provider_message_id,error_message,sent_at').order('sent_at',{ascending:false}).limit(5000),
+   supabase.from('student_push_device_status').select('user_id,platform,first_registered_at,last_registered_at,updated_at')
   ])
-  if(eventsResult.error){setError(eventsResult.error.message);setLoading(false);return}
-  if(profilesResult.error){setError(profilesResult.error.message);setLoading(false);return}
-  setRows(eventsResult.data||[]);setProfiles(profilesResult.data||[]);setLoading(false)
+  const failure=[eventsResult,profilesResult,deliveriesResult,devicesResult].find(x=>x.error)
+  if(failure?.error){setError(failure.error.message);setLoading(false);return}
+  setRows(eventsResult.data||[]);setProfiles(profilesResult.data||[]);setDeliveries(deliveriesResult.data||[]);setDevices(devicesResult.data||[]);setLoading(false)
  }
- useEffect(()=>{void load();const client=supabase;if(!client)return;const channel=client.channel('admin-student-activity').on('postgres_changes',{event:'INSERT',schema:'public',table:'student_activity_events'},()=>{void load()}).subscribe();return()=>{void client.removeChannel(channel)}},[])
+ useEffect(()=>{void load();const client=supabase;if(!client)return;const channel=client.channel('admin-student-intelligence').on('postgres_changes',{event:'INSERT',schema:'public',table:'student_activity_events'},()=>{void load()}).on('postgres_changes',{event:'INSERT',schema:'public',table:'student_notification_deliveries'},()=>{void load()}).on('postgres_changes',{event:'*',schema:'public',table:'student_push_device_status'},()=>{void load()}).subscribe();return()=>{void client.removeChannel(channel)}},[])
  const profileById=new Map(profiles.map(p=>[p.user_id,p]))
- const counts=new Map<string,number>()
- rows.forEach(e=>{if(e.user_id)counts.set(e.user_id,(counts.get(e.user_id)||0)+1)})
+ const eventCount=(type:string)=>rows.filter(e=>e.event_type===type)
+ const uniqueUsers=(items:any[])=>new Set(items.map(x=>x.user_id).filter(Boolean)).size
+ const appOpenRows=eventCount('app_open').filter(e=>e.metadata?.platform==='android')
+ const appInstallRows=eventCount('app_install')
+ const appDownloadRows=eventCount('app_download')
+ const loginRows=eventCount('login')
+ const pushUsers=new Set(devices.map(d=>d.user_id))
+ const accepted=deliveries.filter(d=>d.status==='accepted')
+ const failed=deliveries.filter(d=>d.status==='failed')
+ const openedRows=eventCount('notification_open')
+ const openedPairs=new Set(openedRows.filter(e=>e.user_id&&e.entity_id).map(e=>e.user_id+':'+e.entity_id))
+ const acceptedPairs=new Set(accepted.filter(d=>d.user_id).map(d=>d.user_id+':'+d.entity_id))
+ const unopenedPairs=[...acceptedPairs].filter(k=>!openedPairs.has(k))
+ const noPush=profiles.filter(p=>!pushUsers.has(p.user_id))
+ const materialOpenRows=rows.filter(e=>e.event_type==='material_open'||e.event_type==='global_resource_open')
+ const downloadRows=rows.filter(e=>e.event_type==='material_download'||e.event_type==='global_resource_download')
  const visible=profiles.filter(p=>{
   const text=[p.full_name||'',p.email||'',p.branch||''].join(' ').toLowerCase()
-  return text.includes(query.trim().toLowerCase())&&(filter==='all'||(filter==='active'?counts.has(p.user_id):!counts.has(p.user_id)))
- }).sort((a,b)=>(counts.get(b.user_id)||0)-(counts.get(a.user_id)||0))
+  const hasApp=appOpenRows.some(e=>e.user_id===p.user_id)||appInstallRows.some(e=>e.user_id===p.user_id)
+  const hasPush=pushUsers.has(p.user_id)
+  return text.includes(query.trim().toLowerCase())&&(filter==='all'||(filter==='active'?(rows.some(e=>e.user_id===p.user_id)||hasPush):filter==='app'?hasApp:filter==='no-push'?!hasPush:!rows.some(e=>e.user_id===p.user_id)))
+ }).sort((a,b)=>rows.filter(e=>e.user_id===b.user_id).length-rows.filter(e=>e.user_id===a.user_id).length)
  const current=selected?profileById.get(selected):null
  const history=rows.filter(e=>e.user_id===selected)
- const labels:Record<string,string>={page_view:'Vizitë në website',app_open:'Hapje e aplikacionit',login:'Hyrje në llogari',subject_open:'Hapi lëndën',material_open:'Hapi materialin',material_download:'Shkarkoi materialin',project_open:'Hapi projektin'}
- const format=(value:string)=>new Date(value).toLocaleString('sq-AL',{dateStyle:'medium',timeStyle:'short'})
+ const studentDeliveries=deliveries.filter(d=>d.user_id===selected)
+ const labels:Record<string,string>={page_view:'Vizitë në website',app_open:'Hapi aplikacionin Android',app_install:'Instalim i konfirmuar (hapja e parë)',app_download:'Klikoi shkarkimin e APK-së',login:'Hyrje në llogari',subject_open:'Hapi lëndën',material_open:'Hapi dokumentin',material_download:'Shkarkoi dokumentin',global_resource_open:'Hapi burimin e përbashkët',global_resource_download:'Shkarkoi burimin e përbashkët',notification_received:'Njoftim i shfaqur gjatë përdorimit',notification_open:'Hapi njoftimin',project_open:'Hapi projektin'}
+ const format=(value:string)=>value?new Date(value).toLocaleString('sq-AL',{dateStyle:'medium',timeStyle:'short'}):'—'
+ const notificationGroups=new Map<string,any>()
+ deliveries.forEach(d=>{const key=d.entity_id;const g=notificationGroups.get(key)||{entity_id:key,title:d.entity_title,type:d.entity_type,accepted:new Set<string>(),failed:new Set<string>(),last:d.sent_at};if(d.status==='accepted')g.accepted.add(d.user_id);else g.failed.add(d.user_id);if(new Date(d.sent_at)>new Date(g.last))g.last=d.sent_at;notificationGroups.set(key,g)})
+ const notificationList=[...notificationGroups.values()].map(g=>({...g,opened:[...g.accepted].filter((id:string)=>openedPairs.has(id+':'+g.entity_id)).length,notOpened:[...g.accepted].filter((id:string)=>!openedPairs.has(id+':'+g.entity_id)).length})).sort((a,b)=>new Date(b.last).getTime()-new Date(a.last).getTime())
  return <section className="admin-inbox admin-analytics">
-  <div className="admin-inbox-head"><div><span className="section-kicker">STUDENT INTELLIGENCE / ACTIVITY</span><h2>Statistikat dhe aktiviteti</h2><p>Shiko aktivitetin e regjistruar për çdo student, me historik sipas datës dhe materialit.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{profiles.length} studentë</span><button type="button" onClick={()=>void load()}>Rifresko</button></div></div>
-  <div className="admin-analytics-summary"><article><small>STUDENTË</small><strong>{profiles.length}</strong></article><article><small>EVENTE TË REGJISTRUARA</small><strong>{rows.length}</strong></article><article><small>STUDENTË ME AKTIVITET</small><strong>{counts.size}</strong></article><article><small>HAPJE MATERIALESH</small><strong>{rows.filter(e=>e.event_type==='material_open'||e.event_type==='material_download').length}</strong></article></div>
-  <div className="admin-directory-toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko studentin sipas emrit ose emailit…"/><div><button type="button" className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>Të gjithë</button><button type="button" className={filter==='active'?'active':''} onClick={()=>setFilter('active')}>Me aktivitet</button><button type="button" className={filter==='inactive'?'active':''} onClick={()=>setFilter('inactive')}>Pa aktivitet</button></div></div>
-  {loading?<p className="study-empty small">Po ngarkohen statistikat…</p>:<div className="admin-analytics-layout"><div className="admin-analytics-students">{visible.map(p=><button type="button" key={p.user_id} className={selected===p.user_id?'active':''} onClick={()=>setSelected(p.user_id)}><span className="admin-student-avatar">{(p.full_name||'Student').split(/\s+/).slice(0,2).map((x:string)=>x[0]?.toUpperCase()).join('')}</span><span><b>{p.full_name||'Pa emër'}</b><small>{p.email||'Pa email'}</small><small>{p.branch} · Viti {p.study_year}</small></span><strong>{counts.get(p.user_id)||0}</strong></button>)}{!visible.length&&<p className="study-empty small">Nuk u gjetën studentë.</p>}</div>
-  <div className="admin-analytics-history">{current?<><div className="admin-analytics-profile"><span className="section-kicker">STUDENT PROFILE</span><h3>{current.full_name||'Pa emër'}</h3><p>{current.email||'Pa email'} · {current.branch} · Viti {current.study_year}</p><small>{current.approved?'Llogari aktive':'Llogari jo aktive'} · Regjistruar: {format(current.created_at)}</small></div><h3>Historiku i aktivitetit <small>({history.length})</small></h3>{history.length?history.map(e=><article key={e.id}><span className="admin-analytics-dot"/><div><b>{labels[e.event_type]||e.event_type}</b><p>{e.entity_title||e.metadata?.path||e.metadata?.platform||'Aktivitet në platformë'}</p><small>{format(e.created_at)}</small></div></article>):<p className="study-empty small">Nuk ka ende aktivitet të regjistruar për këtë student.</p>}</>:<div className="admin-thread-empty admin-thread-placeholder"><strong>Zgjidh një student</strong><span>Profili dhe historiku i tij do të shfaqen këtu.</span></div>}</div></div>}
+  <div className="admin-inbox-head"><div><span className="section-kicker">STUDENT INTELLIGENCE / ACTIVITY</span><h2>Statistikat e studentëve</h2><p>Dokumentet e hapura e të shkarkuara, instalimet e konfirmuara, hyrjet dhe njoftimet.</p></div><div className="admin-inbox-tools"><span className="admin-inbox-count">{profiles.length} studentë</span><button type="button" onClick={()=>void load()}>Rifresko</button></div></div>
+  <div className="admin-analytics-summary">
+   <article><small>STUDENTË TË REGJISTRUAR</small><strong>{profiles.length}</strong></article>
+   <article><small>HAPËN APLIKACIONIN ANDROID</small><strong>{uniqueUsers(appOpenRows)}</strong></article>
+   <article><small>KLIKIME SHKARKIMI APK</small><strong>{uniqueUsers(appDownloadRows)}</strong></article>
+   <article><small>HYRËN NË LLOGARI</small><strong>{uniqueUsers(loginRows)}</strong></article>
+   <article><small>PAJISJE ME NJOFTIME AKTIVE</small><strong>{pushUsers.size}</strong></article>
+   <article><small>STUDENTË PA PAJISJE NJOFTIMESH</small><strong>{noPush.length}</strong></article>
+  </div>
+  <div className="admin-analytics-summary">
+   <article><small>NJOFTIME TË PRANUARA NGA FCM</small><strong>{accepted.length}</strong></article>
+   <article><small>NJOFTIME TË HAPURA</small><strong>{openedPairs.size}</strong></article>
+   <article><small>PRANUAR, POR PA HAPJE</small><strong>{unopenedPairs.length}</strong></article>
+   <article><small>DËRGIME TË DËSHTUARA</small><strong>{failed.length}</strong></article>
+   <article><small>DOKUMENTE TË HAPURA</small><strong>{materialOpenRows.length}</strong></article>
+   <article><small>DOKUMENTE TË SHKARKUARA</small><strong>{downloadRows.length}</strong></article>
+  </div>
+  <div className="admin-analytics-section"><div className="admin-inbox-head compact"><div><h3>Raporti i njoftimeve sipas materialit</h3><p>Numëron studentët unikë për çdo material, jo tokenët e pajisjeve.</p></div></div>
+   {notificationList.length?<div className="admin-document-list">{notificationList.map(g=><article className="admin-document-row" key={g.entity_id}><div className="admin-document-info"><b>{g.title}</b><span>{g.type==='global_resource'?'Burim i përbashkët':'Material i lëndës'} · {format(g.last)}</span><small>Pranuar nga FCM: {g.accepted.size} · Hapën: {g.opened} · Nuk e hapën: {g.notOpened} · Dështuan: {g.failed.size}</small></div></article>)}</div>:<p className="study-empty small">Nuk ka ende regjistrime dërgimi njoftimesh. Raporti do të plotësohet për publikimet e reja pas aktivizimit të këtij sistemi.</p>}
+   <p className="admin-analytics-note">“Pranuar nga FCM” do të thotë se Firebase e pranoi kërkesën e dërgimit; nuk është provë absolute që njoftimi u shfaq në telefon. “Hapur” regjistrohet kur studenti prek njoftimin.</p>
+  </div>
+  <div className="admin-directory-toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko studentin sipas emrit ose emailit…"/><div><button type="button" className={filter==='all'?'active':''} onClick={()=>setFilter('all')}>Të gjithë</button><button type="button" className={filter==='active'?'active':''} onClick={()=>setFilter('active')}>Aktivë</button><button type="button" className={filter==='app'?'active':''} onClick={()=>setFilter('app')}>Hapën APK</button><button type="button" className={filter==='no-push'?'active':''} onClick={()=>setFilter('no-push')}>Pa njoftime</button><button type="button" className={filter==='inactive'?'active':''} onClick={()=>setFilter('inactive')}>Pa aktivitet</button></div></div>
+  {loading?<p className="study-empty small">Po ngarkohen statistikat…</p>:<div className="admin-analytics-layout"><div className="admin-analytics-students">{visible.map(p=>{const userEvents=rows.filter(e=>e.user_id===p.user_id);const hasApp=appOpenRows.some(e=>e.user_id===p.user_id)||appInstallRows.some(e=>e.user_id===p.user_id);return <button type="button" key={p.user_id} className={selected===p.user_id?'active':''} onClick={()=>setSelected(p.user_id)}><span className="admin-student-avatar">{(p.full_name||'Student').split(/\s+/).slice(0,2).map((x:string)=>x[0]?.toUpperCase()).join('')}</span><span><b>{p.full_name||'Pa emër'}</b><small>{p.email||'Pa email'}</small><small>{p.branch} · Viti {p.study_year}</small><small>{hasApp?'APK e hapur': 'Pa hyrje të konfirmuar në APK'} · {pushUsers.has(p.user_id)?'Njoftimet aktive':'Pa pajisje njoftimesh'}</small></span><strong>{userEvents.length}</strong></button>})}{!visible.length&&<p className="study-empty small">Nuk u gjetën studentë.</p>}</div>
+  <div className="admin-analytics-history">{current?<><div className="admin-analytics-profile"><span className="section-kicker">STUDENT PROFILE</span><h3>{current.full_name||'Pa emër'}</h3><p>{current.email||'Pa email'} · {current.branch} · Viti {current.study_year}</p><small>{current.approved?'Llogari aktive':'Llogari jo aktive'} · Regjistruar: {format(current.created_at)}</small><small>APK: {appOpenRows.some(e=>e.user_id===selected)?'E hapur në Android':'Nuk ka hapje Android të regjistruar'} · Shkarkim i regjistruar: {appDownloadRows.some(e=>e.user_id===selected)?'Po':'Nuk ka klikim të regjistruar'}</small><small>Njoftimet: {pushUsers.has(selected!)?'Pajisja e regjistruar':'Nuk ka pajisje të regjistruar'} · Dërgime të pranuara: {studentDeliveries.filter(d=>d.status==='accepted').length}</small></div>
+   <h3>Dokumentet dhe aktiviteti i saktë <small>({history.length})</small></h3>{history.length?history.map(e=><article key={e.id}><span className="admin-analytics-dot"/><div><b>{labels[e.event_type]||e.event_type}</b><p>{e.entity_title||e.metadata?.path||e.metadata?.platform||'Aktivitet në platformë'}</p>{(e.metadata?.material_type||e.metadata?.resource_type||e.metadata?.subject_title)&&<small>{e.metadata?.material_type||e.metadata?.resource_type||''}{e.metadata?.subject_title?' · '+e.metadata.subject_title:''}</small>}<small>{format(e.created_at)}</small></div></article>):<p className="study-empty small">Nuk ka ende aktivitet të regjistruar për këtë student.</p>}
+   <h3>Njoftimet për këtë student <small>({studentDeliveries.length})</small></h3>{studentDeliveries.length?studentDeliveries.map(d=><article key={d.id}><span className="admin-analytics-dot"/><div><b>{d.entity_title}</b><p>{d.status==='accepted'?'Firebase e pranoi dërgimin':'Dërgimi dështoi'}{openedPairs.has(current.user_id+':'+d.entity_id)?' · U hap':''}</p><small>{format(d.sent_at)}{d.error_message?' · '+d.error_message:''}</small></div></article>):<p className="study-empty small">Nuk ka ende dërgime të regjistruara.</p>}
+  </>:<div className="admin-thread-empty admin-thread-placeholder"><strong>Zgjidh një student</strong><span>Shfaq dokumentet e sakta, shkarkimet, hyrjet dhe njoftimet e tij.</span></div>}</div></div>}
   {error&&<p className="notice error">{error}</p>}
-  <p className="admin-analytics-note">Shënim: historiku fillon nga aktivizimi i këtij sistemi. Instalimet e mëparshme dhe hapjet e vjetra nuk mund të rikrijohen retroaktivisht.</p>
+  <p className="admin-analytics-note">Këto statistika regjistrohen nga momenti kur aktivizohet gjurmimi i ri. Shkarkimet e vjetra nuk mund të rikrijohen. Klikimi i APK-së numërohet vetëm kur studenti është i identifikuar; hapja e parë në Android konfirmon se aplikacioni është instaluar dhe nisur.</p>
  </section>
 }
+
 
 type RegistrationRequest = { id:string; auth_user_id:string; email:string; full_name:string; branch:string; study_year:number; status:'pending'|'approved'|'rejected'; created_at:string }
 export function RegistrationRequests() {
