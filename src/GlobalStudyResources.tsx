@@ -48,6 +48,23 @@ export function GlobalStudyResources() {
     const q=query.trim().toLocaleLowerCase('sq')
     return rows.filter(row=>(type==='all'||row.resource_type===type)&&(!year||String(row.study_year)===year)&&(!branch||row.branch===branch)&&(!q||[row.title,row.description,row.subject_name,row.branch,'viti '+row.study_year,typeLabels[row.resource_type],row.original_file_name].filter(Boolean).join(' ').toLocaleLowerCase('sq').includes(q)))
   },[rows,query,type,year,branch])
+  const isImageFile = (name:string) => /\\.(png|jpe?g|webp|gif|avif)$/i.test(name)
+  const downloadResource = async (row:GlobalResource) => {
+    const client = studentSupabase
+    if (!client) return
+    const {data,error} = await client.storage.from('study-materials').createSignedUrl(row.storage_path,60,{download:row.original_file_name||row.title})
+    if (error || !data?.signedUrl) {
+      setError(error?.message||'Skedari nuk mund të shkarkohet tani.')
+      return
+    }
+    void trackStudentActivity(studentSupabase,'global_resource_download',{entityId:row.id,entityTitle:row.title,metadata:{resource_type:row.resource_type,subject_title:row.subject_name}})
+    const link=document.createElement('a')
+    link.href=data.signedUrl
+    link.download=row.original_file_name||row.title
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
   return <section className="global-resources" id="global-study-resources">
     <div className="global-resources-heading"><div><span className="section-kicker">OPEN ACADEMIC ARCHIVE / ALL YEARS</span><h2>Detyra, kurse, laboratorë &amp; <em>teza ndër vite.</em></h2><p>Një arkiv i përbashkët për të gjitha vitet, përfshirë tezat e viteve të kaluara. Kërko sipas emrit, vitit, degës ose llojit.</p></div><span className="global-resources-count"><b>{loading?'—':filtered.length.toString().padStart(2,'0')}</b><small>REZULTATE</small></span></div>
     <div className="global-resource-toolbar">
@@ -57,7 +74,7 @@ export function GlobalStudyResources() {
       <select value={branch} onChange={e=>setBranch(e.target.value)} aria-label="Dega"><option value="">Të gjitha degët</option>{branches.map(b=><option key={b}>{b}</option>)}</select>
     </div>
     {error&&<p className="notice error">{error}</p>}
-    {loading?<p className="study-empty">Duke ngarkuar arkivin…</p>:filtered.length?<div className="global-resource-grid">{filtered.map(row=>{const Icon=typeIcons[row.resource_type];return <article className="global-resource-card" key={row.id}><div className="global-resource-card-top"><span className="global-resource-icon"><Icon size={20}/></span><span className="global-resource-type">{typeLabels[row.resource_type]}</span></div><h3>{row.title}</h3>{row.description&&<p>{row.description}</p>}<div className="global-resource-meta"><span>Viti {row.study_year}</span>{row.branch&&<span>{row.branch}</span>}{row.subject_name&&<span>{row.subject_name}</span>}{row.academic_year&&<span>{row.academic_year}</span>}</div><small className="global-resource-file">{row.original_file_name}</small><div className="global-resource-actions"><a className="global-resource-open" href={row.file_url} target="_blank" rel="noreferrer" onClick={()=>void trackStudentActivity(studentSupabase,'global_resource_open',{entityId:row.id,entityTitle:row.title,metadata:{resource_type:row.resource_type,subject_title:row.subject_name,branch:row.branch,study_year:row.study_year}})}>Hap dokumentin <ArrowUpRight size={16}/></a><a className="global-resource-open global-resource-download" href={row.file_url+(row.file_url.includes('?')?'&':'?')+'download='+encodeURIComponent(row.original_file_name||row.title)} download onClick={()=>void trackStudentActivity(studentSupabase,'global_resource_download',{entityId:row.id,entityTitle:row.title,metadata:{resource_type:row.resource_type,subject_title:row.subject_name}})}>Shkarko <Download size={16}/></a></div></article>})}</div>:<div className="study-empty"><h3>Nuk u gjetën materiale</h3><p>Ndrysho fjalët e kërkimit ose filtrat. Arkivi përfshin materialet e të gjitha viteve.</p></div>}
+    {loading?<p className="study-empty">Duke ngarkuar arkivin…</p>:filtered.length?<div className="global-resource-grid">{filtered.map(row=>{const Icon=typeIcons[row.resource_type];const image=isImageFile(row.original_file_name||row.file_url);return <article className="global-resource-card" key={row.id}><div className="global-resource-card-top"><span className="global-resource-icon"><Icon size={20}/></span><span className="global-resource-type">{typeLabels[row.resource_type]}</span></div><h3>{row.title}</h3>{row.description&&<p>{row.description}</p>}<div className="global-resource-meta"><span>Viti {row.study_year}</span>{row.branch&&<span>{row.branch}</span>}{row.subject_name&&<span>{row.subject_name}</span>}{row.academic_year&&<span>{row.academic_year}</span>}</div>{image&&<img className="global-resource-thumbnail" src={row.file_url} alt={'Pamje paraprake: '+row.title} loading="lazy"/>}<small className="global-resource-file">{row.original_file_name}</small><div className="global-resource-actions"><button type="button" className="global-resource-open global-resource-download" onClick={()=>void downloadResource(row)}>Shkarko dokumentin <Download size={16}/></button></div></article>})}</div>:<div className="study-empty"><h3>Nuk u gjetën materiale</h3><p>Ndrysho fjalët e kërkimit ose filtrat. Arkivi përfshin materialet e të gjitha viteve.</p></div>}
   </section>
 }
 
