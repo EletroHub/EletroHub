@@ -15,7 +15,7 @@ export async function enableStudentWebPush(): Promise<void> {
     throw new Error('Kjo pajisje ose shfletues nuk mbështet njoftimet Web Push.')
   }
 
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const isInstalled = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
   if (isIOS && !isInstalled) {
     throw new Error('Në iPhone, hape faqen në Safari, zgjidh Share → Add to Home Screen dhe hape Vectorbase nga ikona e re. Pastaj aktivizo njoftimet.')
