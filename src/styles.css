@@ -1174,3 +1174,8 @@ body{background:#070d18;color:#f3f6fc}
 .native-push-card button:disabled{opacity:.65;cursor:wait}
 .native-push-notice{margin:-10px 0 18px;padding:10px 13px;border-radius:10px;background:rgba(70,110,150,.16);color:#d8e8ff;font-size:13px}
 @media(max-width:560px){.native-push-card{align-items:flex-start;flex-direction:column}.native-push-card button{width:100%}}
+
+
+/* Compact project preview: keep the file action ahead of decorative artwork. */
+.native-project-detail-thumbnail{display:block;width:min(100%,180px);height:112px;object-fit:contain;object-position:left center;margin:18px 0 12px;padding:6px;border:1px solid var(--n-line);border-radius:12px;background:var(--n-panel,#111827)}
+.native-project-detail .native-primary-action{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:12px 0;padding:14px 16px;border:0;border-radius:12px;cursor:pointer;text-decoration:none}
