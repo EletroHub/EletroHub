@@ -93,7 +93,7 @@ export function AdminDashboard({onOpenMessages,onNavigate}:{onOpenMessages:(conv
     await PushNotifications.addListener('registrationError',err=>{setNoticeStatus('Gabim FCM');setError(String((err as any)?.error||'Regjistrimi FCM dështoi.'))})
     await PushNotifications.addListener('pushNotificationActionPerformed',event=>{
      const data=event.notification.data||{}
-     if(data.conversationId)window.location.hash='admin-messages?conversation='+encodeURIComponent(String(data.conversationId))
+     if(data.conversationId)onOpenMessages(String(data.conversationId))
     })
     await PushNotifications.register()
     setNoticeStatus('Duke regjistruar pajisjen…')
