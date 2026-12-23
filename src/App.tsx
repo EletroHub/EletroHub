@@ -17,23 +17,40 @@ const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landin
 
 function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
   const apkUrl='https://github.com/EletroHub/EletroHub/releases/download/student-apk/Vectorbase-Student.apk'
+  const [installPrompt,setInstallPrompt]=useState<any>(null)
+  useEffect(()=>{
+    const capture=(event:Event)=>{event.preventDefault();setInstallPrompt(event)}
+    const installed=()=>setInstallPrompt(null)
+    window.addEventListener('beforeinstallprompt',capture)
+    window.addEventListener('appinstalled',installed)
+    return()=>{window.removeEventListener('beforeinstallprompt',capture);window.removeEventListener('appinstalled',installed)}
+  },[])
   const downloadAndroid=()=>{
     void trackStudentActivity(studentSupabase,'app_download',{metadata:{platform:'android',source:'website'}})
     window.location.href=apkUrl
   }
-  const installIOS=()=>{
-    window.alert('Për iPhone: hape Vectorbase në Safari → shtyp Share (ikona e katrorit me shigjetë) → Add to Home Screen / Shto në ekranin kryesor → Add. Pastaj hape nga ikona e re. Ky është instalimi web (PWA), jo shkarkim IPA nga App Store.')
+  const installWeb=async()=>{
+    if(installPrompt){
+      await installPrompt.prompt()
+      await installPrompt.userChoice
+      setInstallPrompt(null)
+      return
+    }
+    const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
+    window.alert(isIOS
+      ?'Për ta instaluar në iPhone: hape këtë faqe në Safari → shtyp Share (katrori me shigjetë lart) → Add to Home Screen / Shto në ekranin kryesor → Add. Pastaj hape nga ikona Vectorbase. Ky është aplikacion web (PWA), jo IPA nga App Store.'
+      :'Në Chrome: hap menunë me tre pika dhe zgjidh Install app / Instalo aplikacionin ose Add to Home screen.')
   }
   return <div className={compact?'student-install-wrap compact':'student-install-wrap'}>
     <a className="student-install-button" href={apkUrl} onClick={e=>{e.preventDefault();downloadAndroid()}}>
       <Download size={16}/>
-      {compact?'Android':'Shkarko në Android'}
+      {compact?'Android':'Shkarko APK për Android'}
     </a>
-    <button type="button" className="student-install-button student-install-ios" onClick={installIOS}>
+    <button type="button" className="student-install-button student-install-ios" onClick={installWeb}>
       <Download size={16}/>
-      {compact?'iPhone / iOS':'Instalo në iPhone / iOS'}
+      {compact?'iPhone / iOS':'Instalo në iPhone / Android'}
     </button>
-    {!compact&&<small className="student-install-message" role="note">Android: shkarko APK-në dhe instaloje. iPhone: përdor Safari dhe shtoje faqen në ekranin kryesor. Për njoftimet në iPhone, hape nga ikona dhe lejo njoftimet.</small>}
+    {!compact&&<small className="student-install-message" role="note">Android: mund të shkarkosh APK-në ose ta instalosh si aplikacion web. iPhone: hape në Safari dhe zgjidh Share → Add to Home Screen. Nuk kërkohet App Store për instalimin web.</small>}
   </div>
 }
 
@@ -47,7 +64,7 @@ function Header() {
 function Footer() {
   return <footer id="about" className="footer">
     <div className="footer-main">
-      <div className="footer-brand"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={18}/></span><span>WEB STUDENT <span className="brand-light">FOR ENGINEERING</span></span></Link><p>Njohuri që frymëzojnë, ide që transformojnë.<br/>Mëso. Krijo. Inovo.</p></div>
+      <div className="footer-brand"><Link to="/" className="brand"><span className="brand-mark"><Layers3 size={18}/></span><span>VECTORBASE <span className="brand-light">FOR ENGINEERING</span></span></Link><p>Njohuri që frymëzojnë, ide që transformojnë.<br/>Mëso. Krijo. Inovo.</p></div>
       <div className="footer-links"><span className="footer-label">PLATFORMA</span><a href="/#categories">Koleksioni</a></div>
       <div className="footer-links"><span className="footer-label">KONCEPTI</span><span>Projekte të kuruara</span><span>Burime të hapura</span></div>
     </div>
@@ -187,16 +204,9 @@ function Home() {
         <label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekte, teknologji, ide..."/><kbd>↵</kbd></label>
         <div className="hero-actions"><a className="primary-action" href="#categories">Eksploro koleksionin <ArrowDownRight size={17}/></a><StudentAppInstallButton/><span><Globe2 size={15}/> Një hapësirë për dije dhe bashkëpunim</span></div>
       </div>
-      <div className="hero-art math-art" aria-hidden="true">
-        <div className="math-art-heading"><span>ENGINEERING / MATHEMATICS</span><b>∴</b></div>
-        <div className="math-art-grid">
-          <div className="math-tile math-tile-large"><span>∑</span><small>ANALYSIS</small></div>
-          <div className="math-tile"><span>π</span><small>GEOMETRY</small></div>
-          <div className="math-tile"><span>∫</span><small>CALCULUS</small></div>
-          <div className="math-tile"><span>λ</span><small>ENGINEERING</small></div>
-          <div className="math-tile math-tile-wide"><span>f(x) = ax² + bx + c</span><small>THINK · SOLVE · CREATE</small></div>
-        </div>
-        <div className="math-art-footer"><span>VECTORBASE FOR ENGINEERING</span><span>01 / 04</span></div>
+      <div className="hero-art hero-photo" aria-label="Student in an engineering laboratory">
+        <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1400&q=85" alt="Studente duke punuar në laborator teknologjie"/>
+        <div className="hero-photo-caption"><span>VECTORBASE / ENGINEERING CAMPUS</span><b>Learn. Build. Innovate.</b></div>
       </div>
       <div className="hero-bottom"><span>01 / DISCOVER</span><span>02 / EXPLORE</span><span>03 / CREATE</span><span className="scroll-cue">SCROLL TO EXPLORE ↓</span></div>
     </section>
