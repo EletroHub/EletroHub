@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from './lib/supabase'
 import { uploadStorageFile } from './lib/storageUpload'
 import { Sparkles, UploadCloud, FileText, CheckCircle2, AlertCircle, Trash2, WandSparkles } from 'lucide-react'
@@ -24,7 +24,6 @@ export function AdminAIDocumentManager(){
  const [yearFilter,setYearFilter]=useState(1)
  const [semesterFilter,setSemesterFilter]=useState(1)
  const [progress,setProgress]=useState({done:0,total:0})
- const availableSubjects=useMemo(()=>subjects.filter(s=>s.branch===branchFilter&&s.study_year===yearFilter&&s.semester===semesterFilter),[subjects,branchFilter,yearFilter,semesterFilter])
 
  async function loadCatalog(){
   if(!supabase)return
