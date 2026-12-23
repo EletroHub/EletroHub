@@ -54,7 +54,7 @@ export function AdminAIDocumentManager(){
     if(!data?.ok)throw new Error(data?.error||'Gemini nuk mundi ta analizojë skedarin.')
     const meta=data.metadata||{}
     const matched=subjects.find(s=>s.id===meta.subject_id)
-    newItems.push({id:crypto.randomUUID(),file,stagingPath,title:meta.title||file.name.replace(/\.[^.]+$/,''),description:meta.description||'',subjectId:meta.subject_id||'',branch:matched?.branch||branchFilter,year:matched?.study_year||yearFilter,materialType:meta.material_type||'lecture',destination:'material',resourceType:'assignment',confidence:Number(meta.confidence)||0,reasoning:meta.reasoning||'',status:'ready'})
+    newItems.push({id:crypto.randomUUID(),file,stagingPath,title:meta.title||file.name.replace(/\.[^.]+$/,''),description:meta.description||'',subjectId:meta.subject_id||'',branch:matched?.branch||meta.branch||branchFilter,year:matched?.study_year||meta.study_year||yearFilter,materialType:meta.material_type||'lecture',destination:meta.destination==='global'?'global':'material',resourceType:meta.resource_type||'assignment',confidence:Number(meta.confidence)||0,reasoning:meta.reasoning||'',status:'ready'})
    }catch(error:any){
     newItems.push({id:crypto.randomUUID(),file,stagingPath,title:file.name.replace(/\.[^.]+$/,''),description:'',subjectId:'',branch:branchFilter,year:yearFilter,materialType:'lecture',destination:'material',resourceType:'assignment',confidence:0,reasoning:'',status:'error',error:error?.message||'Gabim gjatë analizës AI.'})
    }
