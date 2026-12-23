@@ -22,23 +22,30 @@ Deno.serve(async (req: Request) => {
   const { data: { user }, error: authError } = await userClient.auth.getUser();
   if (authError || !user) return new Response(JSON.stringify({ error: "Invalid student session" }), { status: 401, headers: cors });
 
-  let body: { token?: string };
+  let body: { token?: string; subscription?: Record<string, unknown>; platform?: string };
   try { body = await req.json(); } catch { return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: cors }); }
-  const token = body.token?.trim();
-  if (!token || token.length < 30 || token.length > 4096) return new Response(JSON.stringify({ error: "Invalid FCM token" }), { status: 400, headers: cors });
+  const platform = body.platform === "web" ? "web" : body.platform === "ios" ? "ios" : "android";
+  const token = platform === "web"
+    ? "webpush:" + JSON.stringify(body.subscription || {})
+    : (body.token || "").trim();
+  if (!token || token.length < 30 || token.length > 16384) return new Response(JSON.stringify({ error: "Invalid push subscription" }), { status: 400, headers: cors });
+  if (platform === "web") {
+    const sub = body.subscription as any;
+    if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) return new Response(JSON.stringify({ error: "Invalid Web Push subscription" }), { status: 400, headers: cors });
+  }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const now = new Date().toISOString();
   const { error } = await admin.from("student_push_subscriptions").upsert({
-    user_id: user.id, token, platform: "android", updated_at: new Date().toISOString(),
+    user_id: user.id, token, platform, updated_at: now,
   }, { onConflict: "token" });
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: cors });
-  const now = new Date().toISOString();
   const { error: deviceError } = await admin.from("student_push_device_status").upsert({
     user_id: user.id,
-    platform: "android",
+    platform,
     last_registered_at: now,
     updated_at: now,
   }, { onConflict: "user_id" });
   if (deviceError) return new Response(JSON.stringify({ error: deviceError.message }), { status: 500, headers: cors });
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: cors });
+  return new Response(JSON.stringify({ ok: true, platform }), { status: 200, headers: cors });
 });
