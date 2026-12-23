@@ -663,9 +663,13 @@ function StudentDocumentAssistant(){
  const [materials,setMaterials]=useState<StudyMaterial[]>([])
  const [query,setQuery]=useState('')
  const [loading,setLoading]=useState(true)
+ const [sending,setSending]=useState(false)
  const [notice,setNotice]=useState('')
  const [searched,setSearched]=useState(false)
  const [profile,setProfile]=useState<{branch:string;study_year:number}|null>(null)
+ const [file,setFile]=useState<File|null>(null)
+ const [answer,setAnswer]=useState('')
+ const [matches,setMatches]=useState<Array<{id:string;reason?:string}>>([])
  useEffect(()=>{
   let live=true
   const load=async()=>{
@@ -687,36 +691,53 @@ function StudentDocumentAssistant(){
   void load()
   return()=>{live=false}
  },[])
- const normalize=(v:string)=>v.toLocaleLowerCase('sq-AL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ')
- const results=useMemo(()=>{
-  const q=normalize(query)
-  if(!q.trim())return []
-  const terms=q.split(/\s+/).filter(w=>w.length>1&&!['dua','me','per','nga','dhe','nje','te','mi','gjej','kerko','material','dokument'].includes(w))
-  const wantsExam=/tez|provim|exam/.test(q),wantsLecture=/leksion/.test(q),wantsSeminar=/seminar/.test(q)
-  return materials.map(m=>{
-   const subject=subjects.find(x=>x.id===m.subject_id)
-   const hay=normalize([m.title,m.description||'',m.original_file_name||'',m.academic_year||'',subject?.name||'',subject?.branch||'',subject?.study_year?'viti '+subject.study_year:'',subject?.semester?'semestri '+subject.semester:''].join(' '))
-   let score=0
-   for(const term of terms){if(hay.includes(term))score+=2;if(normalize(m.title).includes(term))score+=5;if(normalize(subject?.name||'').includes(term))score+=4}
-   if(wantsExam)score+=m.material_type==='exam'?10:-5
-   if(wantsLecture)score+=m.material_type==='lecture'?8:-4
-   if(wantsSeminar)score+=m.material_type==='seminar'?8:-4
-   if(profile&&subject?.branch===profile.branch)score+=1
-   return {material:m,subject,score}
-  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,30)
- },[query,materials,subjects,profile])
- const search=(e:FormEvent)=>{e.preventDefault();setSearched(true)}
- const label=(t:string)=>t==='exam'?'Tezë provimi':t==='lecture'?'Leksion':'Seminar'
+ const submit=async(e:FormEvent)=>{
+  e.preventDefault()
+  if(!studentSupabase||(!query.trim()&&!file)||sending)return
+  setSending(true);setNotice('');setSearched(true);setAnswer('');setMatches([])
+  try{
+   let attachment:any=null
+   if(file){
+    if(file.size>12*1024*1024)throw new Error('Skedari është shumë i madh. Ngarko PDF ose foto deri në 12 MB.')
+    if(!['application/pdf','image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Lejohen vetëm PDF, PNG, JPG ose WEBP.')
+    const data=await new Promise<string>((resolve,reject)=>{
+     const reader=new FileReader()
+     reader.onload=()=>{const value=String(reader.result||'');resolve(value.includes(',')?value.split(',')[1]:value)}
+     reader.onerror=()=>reject(new Error('Skedari nuk u lexua. Provo përsëri.'))
+     reader.readAsDataURL(file)
+    })
+    attachment={name:file.name,mimeType:file.type,data}
+   }
+   const {data,error}=await studentSupabase.functions.invoke('vectorbase-document-ai',{body:{message:query.trim(),file:attachment}})
+   if(error)throw error
+   if(!data?.ok)throw new Error(data?.error||'Asistenti AI nuk u përgjigj.')
+   setAnswer(data.answer||'Nuk u krijua përgjigje.')
+   setMatches(Array.isArray(data.matches)?data.matches:[])
+  }catch(e:any){setNotice(e?.message||'Ndodhi një gabim gjatë komunikimit me Gemini.')}
+  finally{setSending(false)}
+ }
+ const matchRows=matches.map(match=>({match,material:materials.find(m=>m.id===match.id)})).filter(x=>x.material)
+ const label=(t:string)=>t==='exam'?'Tezë provimi':t==='lecture'?'Leksion':t==='seminar'?'Seminar':t
  return <section className="native-document-assistant">
-  <div className="native-section-title"><span className="native-kicker">VECTORBASE STUDY ASSISTANT</span><h2>Asistenti i dokumenteve</h2><p>Shkruaj çfarë materiali po kërkon. Kërkimi kontrollon titujt, lëndët, përshkrimet, vitet dhe emrat e skedarëve në arkivin e publikuar.</p></div>
-  <div className="native-assistant-chat"><div className="native-assistant-message"><span className="native-assistant-avatar"><Sparkles size={18}/></span><div><b>Asistenti Vectorbase</b><p>Për shembull: “Dua teza të Algjebrës”, “Leksione të Fizikës viti 1” ose “Seminare të sinjaleve”.</p></div></div>
-   <form className="native-assistant-form" onSubmit={search}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Çfarë dokumenti po kërkon?" aria-label="Kërko dokumente"/><button type="submit" disabled={!query.trim()||loading}><Search size={17}/> Kërko</button></form>
-   {notice&&<p className="notice">{notice}</p>}
-   {loading?<p className="native-empty">Po ngarkohet arkivi i dokumenteve…</p>:searched?<><div className="native-assistant-message assistant-answer"><span className="native-assistant-avatar"><Sparkles size={18}/></span><div><b>{'U gjetën '+results.length+' dokumente të mundshme'}</b><p>{results.length?'Kontrollo lëndën, vitin dhe llojin para se ta hapësh dokumentin.':'Provo një emër tjetër lënde ose hiq disa fjalë nga kërkimi.'}</p></div></div>
-    <div className="native-assistant-results">{results.map(({material,subject})=><article className="native-assistant-result" key={material.id}><div className="native-assistant-result-top"><span>{label(material.material_type)}</span><small>{subject?.branch||'Degë e papërcaktuar'} · Viti {subject?.study_year||'—'} · Sem. {subject?.semester||'—'}</small></div><b>{material.title}</b><p>{subject?.name||'Lëndë e panjohur'}{material.academic_year?' · '+material.academic_year:''}</p>{material.description&&<small>{material.description}</small>}<div className="native-assistant-actions"><a href={material.file_url||'#'} target="_blank" rel="noreferrer" onClick={()=>void trackStudentActivity(studentSupabase,'material_open',{entityId:material.id,entityTitle:material.title,metadata:{material_type:material.material_type,subject_title:subject?.name||'',source:'document_assistant'}})}>Hap dokumentin <ArrowUpRight size={14}/></a><a href={(material.file_url||'#')+(material.file_url?.includes('?')?'&':'?')+'download='+encodeURIComponent(material.original_file_name||material.title)} download onClick={()=>void trackStudentActivity(studentSupabase,'material_download',{entityId:material.id,entityTitle:material.title,metadata:{material_type:material.material_type,subject_title:subject?.name||'',source:'document_assistant'}})}>Shkarko <Download size={14}/></a></div></article>)}</div>
-   </>:<div className="native-empty">Shkruaj kërkesën tënde për të nisur kërkimin.</div>}
+  <div className="native-section-title"><span className="native-kicker">VECTORBASE STUDY ASSISTANT · GEMINI AI</span><h2>Asistenti i dokumenteve</h2><p>Bisedo në shqip, kërko teza e materiale sipas lëndës, degës dhe vitit, ose ngarko një PDF/foto që Gemini ta analizojë.</p></div>
+  <div className="native-assistant-chat">
+   <div className="native-assistant-message"><span className="native-assistant-avatar"><Sparkles size={18}/></span><div><b>Asistenti Vectorbase</b><p>Mund të pyesësh: “Gjej tezat e Algjebrës për vitin e parë”, “Më shpjego këtë ushtrim” ose të ngarkosh një PDF/foto të detyrës.</p></div></div>
+   <form className="native-assistant-form" onSubmit={submit}>
+    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shkruaj pyetjen ose kërkesën…" aria-label="Pyet Gemini"/>
+    <button type="submit" disabled={(!query.trim()&&!file)||loading||sending}>{sending?'Po analizon…':<><Sparkles size={17}/> Pyet Gemini</>}</button>
+    <label className="native-assistant-file"><UploadCloud size={16}/><span>{file?file.name:'Ngarko PDF / foto'}</span><input type="file" accept=".pdf,image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+    {file&&<button type="button" className="native-assistant-clear-file" onClick={()=>setFile(null)}>Hiq skedarin</button>}
+   </form>
+   {notice&&<p className="notice error">{notice}</p>}
+   {loading?<p className="native-empty">Po ngarkohet arkivi i dokumenteve…</p>:sending?<div className="native-empty">Gemini po analizon kërkesën dhe materialet…</div>:searched?<>
+    {answer&&<div className="native-assistant-message assistant-answer"><span className="native-assistant-avatar"><Sparkles size={18}/></span><div><b>Përgjigjja e Gemini</b><p className="native-assistant-answer-text">{answer}</p></div></div>}
+    {matchRows.length>0&&<><div className="native-assistant-message"><span className="native-assistant-avatar"><Search size={17}/></span><div><b>Dokumentet e gjetura ({matchRows.length})</b><p>Materiale të publikuara në arkivin Vectorbase.</p></div></div>
+     <div className="native-assistant-results">{matchRows.map(({material,match})=><article className="native-assistant-result" key={material!.id}><div className="native-assistant-result-top"><span>{label(material!.material_type)}</span><small>{subjects.find(x=>x.id===material!.subject_id)?.branch||'Degë e papërcaktuar'} · Viti {subjects.find(x=>x.id===material!.subject_id)?.study_year||'—'} · Sem. {subjects.find(x=>x.id===material!.subject_id)?.semester||'—'}</small></div><b>{material!.title}</b><p>{subjects.find(x=>x.id===material!.subject_id)?.name||'Lëndë e panjohur'}{material!.academic_year?' · '+material!.academic_year:''}</p>{match.reason&&<small>{match.reason}</small>}<div className="native-assistant-actions"><a href={material!.file_url||'#'} target="_blank" rel="noreferrer" onClick={()=>void trackStudentActivity(studentSupabase,'material_open',{entityId:material!.id,entityTitle:material!.title,metadata:{material_type:material!.material_type,subject_title:subjects.find(x=>x.id===material!.subject_id)?.name||'',source:'gemini_document_assistant'}})}>Hap dokumentin <ArrowUpRight size={14}/></a><a href={(material!.file_url||'#')+(material!.file_url?.includes('?')?'&':'?')+'download='+encodeURIComponent(material!.original_file_name||material!.title)} download onClick={()=>void trackStudentActivity(studentSupabase,'material_download',{entityId:material!.id,entityTitle:material!.title,metadata:{material_type:material!.material_type,subject_title:subjects.find(x=>x.id===material!.subject_id)?.name||'',source:'gemini_document_assistant'}})}>Shkarko <Download size={14}/></a></div></article>)}</div>
+    </>}
+    {!answer&&!matchRows.length&&<div className="native-empty">Nuk u kthye përgjigje. Provo një pyetje tjetër.</div>}
+   </>:<div className="native-empty">Shkruaj pyetjen ose ngarko një dokument për të nisur bisedën.</div>}
   </div>
-  <p className="native-lab-note">Shënim: ky version bën kërkim inteligjent në metadata dhe emrat e dokumenteve. Nuk lexon ende përmbajtjen e PDF-ve/fotove me OCR dhe nuk përdor ende model gjenerues AI. Për bisedë AI reale dhe skanim të brendshëm duhen lidhur shërbimi AI dhe OCR në server, me çelësa të sigurt.</p>
+  <p className="native-lab-note">Gemini mund të analizojë tekstin dhe skedarët PDF/foto që ngarkon. Përgjigjet AI mund të kenë gabime; kontrollo gjithmonë formulat dhe referencat. Dokumentet e arkivit kërkohen sipas lejeve të llogarisë studentore.</p>
  </section>
 }
 
