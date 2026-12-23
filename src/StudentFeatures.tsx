@@ -207,6 +207,31 @@ export function StudentFeatures({mode='home'}:{mode?:'home'|'community'|'account
  const [groupOpen,setGroupOpen]=useState(false),[groupMessages,setGroupMessages]=useState<any[]>([]),[groupDraft,setGroupDraft]=useState(''),[groupBusy,setGroupBusy]=useState(false),[groupError,setGroupError]=useState(''),[groupEmojiOpen,setGroupEmojiOpen]=useState(false),[groupRecording,setGroupRecording]=useState(false); const groupRecorder=useRef<MediaRecorder|null>(null); const groupFileRef=useRef<HTMLInputElement|null>(null); const groupPressTimer=useRef<number|null>(null)
  const endRef=useRef<HTMLDivElement>(null)
  useEffect(()=>{const client=studentSupabase;if(!client)return;let active=true;const syncProfile=async(u:any)=>{setStudent(u||null);if(!u){setProfile(null);return}let result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle();if(!result.data&&!result.error){const ensured=await client.rpc('ensure_student_profile');if(!ensured.error)result=await client.from('student_profiles').select('*').eq('user_id',u.id).maybeSingle()}if(!active)return;setProfile(result.error||!result.data?null:result.data as Profile);if(u&&(window as any).Capacitor?.isNativePlatform?.())void trackStudentAppPresence(client)};client.auth.getSession().then(({data})=>{void syncProfile(data.session?.user||null)});const {data:{subscription}}=client.auth.onAuthStateChange((event,s)=>{if(event==='PASSWORD_RECOVERY'){setRecoveryMode(true);setAuthOpen(true);setAuthNotice('Vendos një fjalëkalim të ri për llogarinë tënde.')}void syncProfile(s?.user||null)});return()=>{active=false;subscription.unsubscribe()}},[])
+ useEffect(()=>{
+  const client=studentSupabase
+  if(!client||!student?.id||(window as any).Capacitor?.isNativePlatform?.()!==true)return
+  let live=true
+  const restore=async()=>{
+   try{
+    const permission=await PushNotifications.checkPermissions()
+    if(permission.receive!=='granted')return
+    await PushNotifications.createChannel({id:'student_materials',name:'Materiale të reja',description:'Njoftime për leksione, seminare dhe teza të reja.',importance:5,visibility:1,sound:'default',vibration:true})
+    for(const listener of pushListeners.current)await listener.remove()
+    pushListeners.current=[]
+    pushListeners.current.push(await PushNotifications.addListener('registration',async token=>{
+     if(!live)return
+     const {error}=await client.functions.invoke('register-student-push',{body:{token:token.value}})
+     if(live)setPushStatus(error?'Gabim në përditësimin e njoftimeve.':'Njoftimet aktive në këtë pajisje.')
+    }))
+    pushListeners.current.push(await PushNotifications.addListener('registrationError',error=>{
+     if(live)setPushStatus('Nuk u përditësua regjistrimi FCM.')
+    }))
+    await PushNotifications.register()
+   }catch(error){console.warn('FCM automatic restore failed:',error)}
+  }
+  void restore()
+  return()=>{live=false;pushListeners.current.forEach(listener=>{void listener.remove()});pushListeners.current=[]}
+ },[student?.id])
  async function enableStudentPush(){
   const native=(window as any).Capacitor?.isNativePlatform?.()===true
   const client=studentSupabase
