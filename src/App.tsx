@@ -558,24 +558,102 @@ function StudentContributionReview(){
  </section>
 }
 function EngineeringTools(){
- const [voltage,setVoltage]=useState('12'),[resistance,setResistance]=useState('1000')
- const [frequency,setFrequency]=useState('1000'),[speed,setSpeed]=useState('300000000')
- const [current,setCurrent]=useState('0.5'),[r1,setR1]=useState('100'),[r2,setR2]=useState('220'),[r3,setR3]=useState('330')
- const [capR,setCapR]=useState('1000'),[capC,setCapC]=useState('100')
- const [dbA,setDbA]=useState('2'),[dbB,setDbB]=useState('1'),[binary,setBinary]=useState('1010')
- const [tab,setTab]=useState('electronic')
- const n=(x:string)=>Number(x),fmt=(x:number)=>Number.isFinite(x)?new Intl.NumberFormat('sq-AL',{maximumFractionDigits:6}).format(x):'—'
- const v=n(voltage),r=n(resistance),i=n(current),f=n(frequency),sp=n(speed),a=n(r1),b=n(r2),d=n(r3),cr=n(capR),cc=n(capC)
- const par=(a>0&&b>0&&d>0)?1/(1/a+1/b+1/d):NaN
- const binaryValue=/^[01]+$/.test(binary)?parseInt(binary,2):NaN
- const field=(label:string,value:string,set:(v:string)=>void,unit='')=><label>{label}{unit&&' ('+unit+')'}<input inputMode="decimal" value={value} onChange={e=>set(e.target.value)}/></label>
+ const [tab,setTab]=useState('electronics')
+ const [binary,setBinary]=useState('1010'),[base,setBase]=useState('2'),[wordBits,setWordBits]=useState('8')
+ const [gate,setGate]=useState('AND'),[logicVars,setLogicVars]=useState('3')
+ const [supply,setSupply]=useState('5'),[topology,setTopology]=useState('series')
+ const [newPart,setNewPart]=useState('resistor'),[newValue,setNewValue]=useState('1000')
+ const [parts,setParts]=useState<Array<{id:number;type:string;value:number;enabled:boolean}>>([{id:1,type:'resistor',value:1000,enabled:true},{id:2,type:'led',value:2,enabled:true}])
+ const [rcR,setRcR]=useState('10000'),[rcC,setRcC]=useState('10'),[opR1,setOpR1]=useState('10000'),[opR2,setOpR2]=useState('100000')
+ const [frequency,setFrequency]=useState('1000'),[amplitude,setAmplitude]=useState('5'),[phase,setPhase]=useState('0'),[signalSpeed,setSignalSpeed]=useState('300000000')
+ const [vline,setVline]=useState('230'),[iline,setIline]=useState('5'),[pf,setPf]=useState('0.9')
+ const [echo,setEcho]=useState('5800'),[adc,setAdc]=useState('2200'),[threshold,setThreshold]=useState('1800')
+ const [notice,setNotice]=useState('')
+ const num=(x:string)=>Number(x),fmt=(x:number,d=4)=>Number.isFinite(x)?new Intl.NumberFormat('sq-AL',{maximumFractionDigits:d}).format(x):'—'
+ const field=(label:string,value:string,set:(v:string)=>void,unit='')=><label className="native-lab-field">{label}{unit?' ('+unit+')':''}<input inputMode="decimal" value={value} onChange={e=>set(e.target.value)}/></label>
+ const binaryNumber=/^[01]+$/.test(binary)?parseInt(binary,2):NaN
+ const decimalValue=Number.isFinite(binaryNumber)?binaryNumber:NaN
+ const bitWidth=Math.max(1,Math.min(32,parseInt(wordBits)||8))
+ const bitString=Number.isFinite(decimalValue)?(decimalValue>>>0).toString(2).padStart(Math.min(bitWidth,32),'0'):''
+ const activeParts=parts.filter(p=>p.enabled)
+ const resistors=activeParts.filter(p=>p.type==='resistor')
+ const diodeDrop=activeParts.filter(p=>p.type==='diode'||p.type==='led').reduce((sum,p)=>sum+p.value,0)
+ const totalR=topology==='series'?resistors.reduce((sum,p)=>sum+p.value,0):(resistors.length?1/resistors.reduce((sum,p)=>sum+1/Math.max(p.value,.000001),0):0)
+ const sourceV=num(supply)
+ const circuitCurrent=totalR>0?Math.max(0,(sourceV-diodeDrop)/totalR):0
+ const rcTau=num(rcR)*num(rcC)*1e-6
+ const rcCutoff=rcTau>0?1/(2*Math.PI*rcTau):NaN
+ const opGain=num(opR1)>0?1+num(opR2)/num(opR1):NaN
+ const f=num(frequency),amp=num(amplitude),phaseRad=num(phase)*Math.PI/180
+ const signalPeriod=f>0?1/f:NaN
+ const wavelength=f>0?num(signalSpeed)/f:NaN
+ const ultrasonicDistance=num(echo)*0.0343/2
+ const adcVoltage=num(adc)/4095*3.3
+ const threePhasePower=Math.sqrt(3)*num(vline)*num(iline)*num(pf)
+ const addPart=()=>{
+  const value=num(newValue)
+  if(!Number.isFinite(value)||value<=0){setNotice('Vendos një vlerë pozitive për komponentin.');return}
+  setParts(old=>[...old,{id:Date.now(),type:newPart,value,enabled:true}]);setNotice('')
+ }
+ const updatePart=(id:number,value:number)=>setParts(old=>old.map(p=>p.id===id?{...p,value}:p))
+ const gateRows=Array.from({length:Math.pow(2,Math.max(2,Math.min(4,Number(logicVars)||3)))},(_,i)=>{
+  const bits=Array.from({length:Math.max(2,Math.min(4,Number(logicVars)||3))},(_,j)=>(i>>(Math.max(2,Math.min(4,Number(logicVars)||3))-j-1))&1)
+  const a=bits[0],b=bits[1]
+  let out=0
+  if(gate==='AND')out=bits.every(Boolean)?1:0
+  else if(gate==='OR')out=bits.some(Boolean)?1:0
+  else if(gate==='XOR')out=bits.reduce((x,y)=>x^y,0)
+  else if(gate==='NAND')out=bits.every(Boolean)?0:1
+  else if(gate==='NOR')out=bits.some(Boolean)?0:1
+  else if(gate==='NOT')out=a?0:1
+  else if(gate==='XNOR')out=bits.reduce((x,y)=>x^y,0)?0:1
+  return {bits,out}
+ })
+ const signalSamples=Array.from({length:9},(_,i)=>({t:i/(8*(f||1)),y:amp*Math.sin(2*Math.PI*(f||1)*i/(8*(f||1))+phaseRad)}))
+ const tabs=[['electronics','Elektronikë'],['electrical','Elektrike'],['logic','Logjikë digjitale'],['signals','Sinjale'],['embedded','Arduino & IoT'],['informatics','Informatikë']]
+ const names:Record<string,string>={resistor:'Rezistencë',diode:'Diodë',led:'LED',capacitor:'Kondensator',inductor:'Bobinë',switch:'Ndërprerës'}
  return <div className="native-tools">
-  <div className="native-section-title"><span className="native-kicker">ENGINEERING TOOLBOX</span><h2>Mjete për çdo degë</h2><p>Llogaritës praktikë për elektronikë, energjetikë, telekomunikacion dhe informatikë.</p></div>
-  <div className="native-tool-tabs">{[{id:'electronic',label:'Elektronike'},{id:'electrical',label:'Elektrike'},{id:'telecom',label:'Telekom'},{id:'informatics',label:'Informatikë'}].map(x=><button key={x.id} className={tab===x.id?'active':''} onClick={()=>setTab(x.id)}>{x.label}</button>)}</div>
-  {tab==='electronic'&&<><article className="native-tool-card"><div className="native-tool-heading"><span className="native-tool-icon"><Zap/></span><div><b>Ligji i Ohmit</b><small>V = I × R · P = V × I</small></div></div><div className="native-tool-fields">{field('Tensioni',voltage,setVoltage,'V')}{field('Rezistenca',resistance,setResistance,'Ω')}</div><div className="native-tool-result"><span>Rryma</span><b>{r>0?fmt(v/r*1000)+' mA':'—'}</b></div><div className="native-tool-result"><span>Fuqia</span><b>{r>0?fmt(v*v/r)+' W':'—'}</b></div></article><article className="native-tool-card"><b>Rezistenca ekuivalente</b><small>Rₛ = R₁ + R₂ + R₃ · Rₚ = 1 / Σ(1/R)</small><div className="native-tool-fields">{field('R₁',r1,setR1,'Ω')}{field('R₂',r2,setR2,'Ω')}{field('R₃',r3,setR3,'Ω')}</div><div className="native-tool-result"><span>Lidhje në seri</span><b>{fmt(a+b+d)} Ω</b></div><div className="native-tool-result"><span>Lidhje paralele</span><b>{fmt(par)} Ω</b></div></article><article className="native-tool-card"><b>Qarku RC – konstanta kohore</b><small>τ = R × C</small><div className="native-tool-fields">{field('Rezistenca',capR,setCapR,'Ω')}{field('Kapaciteti',capC,setCapC,'µF')}</div><div className="native-tool-result"><span>Konstanta τ</span><b>{fmt(cr*cc/1000)+' ms'}</b></div></article></>}
-  {tab==='electrical'&&<><article className="native-tool-card"><b>Fuqia elektrike</b><small>P = V × I · E = P × t</small><div className="native-tool-fields">{field('Tensioni',voltage,setVoltage,'V')}{field('Rryma',current,setCurrent,'A')}</div><div className="native-tool-result"><span>Fuqia aktive</span><b>{fmt(v*i)+' W'}</b></div><div className="native-tool-result"><span>Energjia për 1 orë</span><b>{fmt(v*i/1000)+' kWh'}</b></div></article><article className="native-tool-card"><b>Konvertues njësish</b><div className="native-tool-result"><span>{fmt(v)+' V në mV'}</span><b>{fmt(v*1000)+' mV'}</b></div><div className="native-tool-result"><span>{fmt(i)+' A në mA'}</span><b>{fmt(i*1000)+' mA'}</b></div><div className="native-tool-result"><span>{fmt(r)+' Ω në kΩ'}</span><b>{fmt(r/1000)+' kΩ'}</b></div></article></>}
-  {tab==='telecom'&&<><article className="native-tool-card"><b>Frekuencë, periodë dhe gjatësi vale</b><small>T = 1/f · λ = c/f</small>{field('Frekuenca',frequency,setFrequency,'Hz')}{field('Shpejtësia e valës',speed,setSpeed,'m/s')}<div className="native-tool-result"><span>Perioda</span><b>{f>0?fmt(1000/f)+' ms':'—'}</b></div><div className="native-tool-result"><span>Gjatësia e valës</span><b>{f>0?fmt(sp/f)+' m':'—'}</b></div></article><article className="native-tool-card"><b>Raporti në decibel</b><small>dB = 20 log₁₀(V₂/V₁)</small><div className="native-tool-fields">{field('V₂',dbA,setDbA,'V')}{field('V₁',dbB,setDbB,'V')}</div><div className="native-tool-result"><span>Raporti</span><b>{n(dbA)>0&&n(dbB)>0?fmt(20*Math.log10(n(dbA)/n(dbB)))+' dB':'—'}</b></div></article></>}
-  {tab==='informatics'&&<><article className="native-tool-card"><b>Konvertues binar</b><small>Bazë 2 → bazë 10 dhe 16</small>{field('Numri binar',binary,setBinary,'0/1')}<div className="native-tool-result"><span>Decimal</span><b>{Number.isFinite(binaryValue)?binaryValue:'Kontrollo shifrat'}</b></div><div className="native-tool-result"><span>Hexadecimal</span><b>{Number.isFinite(binaryValue)?'0x'+binaryValue.toString(16).toUpperCase():'—'}</b></div></article><article className="native-tool-card"><b>Konvertues i të dhënave</b><div className="native-tool-result"><span>1 byte</span><b>8 bit</b></div><div className="native-tool-result"><span>1 KiB</span><b>1 024 byte</b></div><div className="native-tool-result"><span>1 MiB</span><b>1 024 KiB</b></div><div className="native-tool-result"><span>1 GiB</span><b>1 024 MiB</b></div></article></>}
+  <div className="native-section-title"><span className="native-kicker">VECTORBASE ENGINEERING LAB</span><h2>Laboratori inxhinierik</h2><p>Mjete llogaritëse, simulatorë mësimorë dhe udhëzues praktikë për degët e inxhinierisë.</p></div>
+  <div className="native-tool-tabs native-tool-tabs-wrap">{tabs.map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}</div>
+  {tab==='electronics'&&<>
+   <article className="native-tool-card native-lab-feature"><div className="native-tool-heading"><span className="native-tool-icon"><Zap/></span><div><b>Projektuesi dhe simuluesi i qarqeve DC</b><small>Ndërto një skemë të thjeshtë dhe shiko vlerat e llogaritura.</small></div></div>
+    <div className="native-tool-fields">{field('Burimi DC',supply,setSupply,'V')}<label className="native-lab-field">Lidhja e rezistencave<select value={topology} onChange={e=>setTopology(e.target.value)}><option value="series">Në seri</option><option value="parallel">Në paralel</option></select></label></div>
+    <div className="native-circuit-toolbar"><select value={newPart} onChange={e=>setNewPart(e.target.value)}><option value="resistor">Rezistencë</option><option value="diode">Diodë silikoni</option><option value="led">LED</option><option value="capacitor">Kondensator</option><option value="inductor">Bobinë</option><option value="switch">Ndërprerës</option></select>{field('Vlera',newValue,setNewValue,newPart==='resistor'?'Ω':newPart==='led'||newPart==='diode'?'V':'njësi')}<button type="button" onClick={addPart}>+ Shto komponent</button></div>
+    <div className="native-circuit-board"><div className="native-circuit-rail"><span>+</span><b>{fmt(sourceV)} V DC</b><span>−</span></div><div className="native-circuit-parts">{parts.map(p=><div className={'native-circuit-part '+(!p.enabled?'disabled':'')} key={p.id}><div className="native-circuit-symbol">{p.type==='resistor'?'▱':p.type==='led'?'▷':p.type==='diode'?'▷|':p.type==='capacitor'?'║':p.type==='inductor'?'∿':p.enabled?'—o/ o—':'—o—'}</div><b>{names[p.type]}</b><input aria-label={'Vlera '+names[p.type]} type="number" min="0.01" value={p.value} onChange={e=>updatePart(p.id,Number(e.target.value))}/><small>{p.type==='resistor'?'Ω':p.type==='diode'||p.type==='led'?'V':''}</small><div className="native-circuit-actions"><button type="button" onClick={()=>setParts(old=>old.map(x=>x.id===p.id?{...x,enabled:!x.enabled}:x))}>{p.enabled?'Çaktivizo':'Aktivizo'}</button><button type="button" onClick={()=>setParts(old=>old.filter(x=>x.id!==p.id))}>Hiq</button></div></div>)}</div></div>
+    <div className="native-tool-result"><span>Rezistenca ekuivalente ({topology==='series'?'seri':'paralel'})</span><b>{fmt(totalR)} Ω</b></div><div className="native-tool-result"><span>Rënia e tensionit në dioda/LED</span><b>{fmt(diodeDrop)} V</b></div><div className="native-tool-result"><span>Rryma e vlerësuar</span><b>{fmt(circuitCurrent*1000)} mA</b></div><div className="native-tool-result"><span>Fuqia në rezistenca</span><b>{fmt(circuitCurrent*circuitCurrent*totalR)} W</b></div>
+    <p className="native-lab-note">Model llogaritës DC për mësim: rezistencat llogariten në seri ose paralel; diodat/LED-et paraqiten si rënie e përafërt tensioni. Kondensatorët dhe bobinat shfaqen në skemë, por nuk simulohen ende në kohë. Nuk zëvendëson SPICE apo matjen fizike.</p>
+   </article>
+   <div className="native-tool-grid"><article className="native-tool-card"><b>Filtri RC – elektronikë analoge</b><small>fᶜ = 1 / (2πRC)</small><div className="native-tool-fields">{field('Rezistenca',rcR,setRcR,'Ω')}{field('Kondensatori',rcC,setRcC,'µF')}</div><div className="native-tool-result"><span>Konstanta kohore τ</span><b>{fmt(rcTau*1000)} ms</b></div><div className="native-tool-result"><span>Frekuenca e prerjes</span><b>{fmt(rcCutoff)} Hz</b></div></article>
+    <article className="native-tool-card"><b>Përforcues operacional – jo-invertues</b><small>Aᵥ = 1 + Rf/Rin</small><div className="native-tool-fields">{field('Rin',opR1,setOpR1,'Ω')}{field('Rf',opR2,setOpR2,'Ω')}</div><div className="native-tool-result"><span>Fitimi i tensionit</span><b>{fmt(opGain)} ×</b></div></article>
+    <article className="native-tool-card"><b>Kontroll i LED-it me rezistencë</b><small>R = (Vburim − VLED) / I</small><div className="native-tool-result"><span>Shembull 5 V, LED 2 V, 10 mA</span><b>300 Ω</b></div><p className="native-lab-note">Zgjidh rezistencë standarde 330 Ω dhe kontrollo fuqinë e saj para lidhjes.</p></article>
+   </div>
+  </>}
+  {tab==='electrical'&&<div className="native-tool-grid">
+   <article className="native-tool-card"><b>Llogaritës i rrjetit trefazor</b><small>P = √3 × VL × I × cosφ</small><div className="native-tool-fields">{field('Tensioni linjë',vline,setVline,'V')}{field('Rryma',iline,setIline,'A')}{field('Faktori i fuqisë',pf,setPf,'cosφ')}</div><div className="native-tool-result"><span>Fuqia aktive</span><b>{fmt(threePhasePower/1000)} kW</b></div></article>
+   <article className="native-tool-card"><b>Rezistenca ekuivalente</b><small>Seri: ΣR · Paralel: 1/Σ(1/R)</small><div className="native-tool-result"><span>Udhëzim</span><b>Shkruaj vlerat në projektuesin DC</b></div><p className="native-lab-note">Përdor projektuesin te skeda Elektronikë për të shtuar rezistenca dhe për të zgjedhur seri/paralel.</p></article>
+   <article className="native-tool-card"><b>Kontrolli i rënies së tensionit</b><small>ΔV = I × R · Përçues DC</small>{field('Rryma',iline,setIline,'A')}{field('Tensioni i rrjetit',vline,setVline,'V')}<div className="native-tool-result"><span>Referencë</span><b>Kontrollo seksionin e kabllit sipas standardit përkatës.</b></div></article>
+  </div>}
+  {tab==='logic'&&<div className="native-tool-grid">
+   <article className="native-tool-card"><b>Laboratori i portave logjike</b><small>AND · OR · NOT · XOR · NAND · NOR · XNOR</small><div className="native-tool-fields"><label className="native-lab-field">Porta<select value={gate} onChange={e=>setGate(e.target.value)}>{['AND','OR','NOT','XOR','NAND','NOR','XNOR'].map(g=><option key={g}>{g}</option>)}</select></label><label className="native-lab-field">Numri i hyrjeve<select value={logicVars} onChange={e=>setLogicVars(e.target.value)}><option value="2">2 hyrje</option><option value="3">3 hyrje</option><option value="4">4 hyrje</option></select></label></div><div className="native-truth-table"><table><thead><tr>{Array.from({length:Math.max(2,Math.min(4,Number(logicVars)||3))},(_,i)=><th key={i}>{String.fromCharCode(65+i)}</th>)}<th>Dalja Y</th></tr></thead><tbody>{gateRows.map((row,i)=><tr key={i}>{row.bits.map((bit,j)=><td key={j}>{bit}</td>)}<td><b>{row.out}</b></td></tr>)}</tbody></table></div><p className="native-lab-note">Tabela e vërtetësisë gjenerohet automatikisht për portën e zgjedhur.</p></article>
+   <article className="native-tool-card"><b>Ligjet e algjebrës së Boole-it</b><div className="native-boolean-law"><b>Identiteti</b><span>A + 0 = A · A × 1 = A</span></div><div className="native-boolean-law"><b>Komplementi</b><span>A + Ā = 1 · A × Ā = 0</span></div><div className="native-boolean-law"><b>De Morgan</b><span>¬(A × B) = Ā + B̄</span></div><div className="native-boolean-law"><b>Distributiviteti</b><span>A(B + C) = AB + AC</span></div><p className="native-lab-note">Për ushtrime: zgjidh portën, krahaso daljet dhe provo të thjeshtosh shprehjen sipas ligjeve.</p></article>
+  </div>}
+  {tab==='signals'&&<div className="native-tool-grid">
+   <article className="native-tool-card"><b>Analizues sinjali sinusoidal</b><small>x(t) = A sin(2πft + φ)</small><div className="native-tool-fields">{field('Frekuenca',frequency,setFrequency,'Hz')}{field('Amplituda',amplitude,setAmplitude,'V')}{field('Faza',phase,setPhase,'°')}{field('Shpejtësia e përhapjes',signalSpeed,setSignalSpeed,'m/s')}</div><div className="native-signal-plot"><svg viewBox="0 0 320 120" role="img" aria-label="Grafik sinusoidal"><path d="M8 60 H312 M8 12 V108" stroke="currentColor" opacity=".3" fill="none"/><path d={signalSamples.map((p,i)=>(i?'L':'M')+(8+i*38)+','+(60-p.y/(Math.abs(amp)||1)*42)).join(' ')} stroke="#45d7c5" strokeWidth="2.5" fill="none"/></svg></div><div className="native-tool-result"><span>Perioda</span><b>{fmt(signalPeriod*1000)} ms</b></div><div className="native-tool-result"><span>Gjatësia valore</span><b>{fmt(wavelength)} m</b></div><div className="native-tool-result"><span>Frekuenca këndore ω</span><b>{fmt(2*Math.PI*f)} rad/s</b></div></article>
+   <article className="native-tool-card"><b>Raporti në decibel</b><small>dB = 20 log₁₀(V₂/V₁)</small>{field('V₂',dbA,setDbA,'V')}{field('V₁',dbB,setDbB,'V')}<div className="native-tool-result"><span>Raporti i tensionit</span><b>{num(dbA)>0&&num(dbB)>0?fmt(20*Math.log10(num(dbA)/num(dbB)))+' dB':'—'}</b></div></article>
+   <article className="native-tool-card"><b>Konceptet e sistemeve të sinjalit</b><div className="native-boolean-law"><b>Mostrimi</b><span>fₛ ≥ 2 fmax (Nyquist)</span></div><div className="native-boolean-law"><b>Konvolucioni</b><span>Dalja e sistemit LTI: y(t)=x(t)*h(t)</span></div><div className="native-boolean-law"><b>Fourier</b><span>Kalimi nga domeni kohor në frekuencor.</span></div></article>
+  </div>}
+  {tab==='embedded'&&<div className="native-tool-grid">
+   <article className="native-tool-card"><b>Matësi i sensorit ultrasonik HC-SR04</b><small>d = (t × 0.0343) / 2</small>{field('Koha ECHO',echo,setEcho,'µs')}<div className="native-tool-result"><span>Distanca</span><b>{fmt(ultrasonicDistance)} cm</b></div><p className="native-lab-note">TRIG → impuls 10 µs. ECHO → mat kohën e kthimit. Sigurohu që niveli 5 V i ECHO të ulet në 3.3 V para GPIO të ESP32/Raspberry Pi.</p></article>
+   <article className="native-tool-card"><b>Leximi i sensorit analog</b><small>ADC 12-bit, referencë 3.3 V</small>{field('Vlera ADC',adc,setAdc,'0–4095')}{field('Pragu i alarmit',threshold,setThreshold,'ADC')}<div className="native-tool-result"><span>Tensioni i matur</span><b>{fmt(adcVoltage)} V</b></div><div className="native-tool-result"><span>Statusi</span><b>{num(adc)>=num(threshold)?'Pragu u tejkalua':'Nën prag'}</b></div></article>
+   <article className="native-tool-card"><b>Platformat e zhvillimit</b><div className="native-board-reference"><b>Arduino Uno</b><span>5 V logjikë · ADC 10-bit · prototipim dhe sensorë.</span></div><div className="native-board-reference"><b>ESP32</b><span>3.3 V GPIO · Wi‑Fi/Bluetooth · IoT dhe sensorë.</span></div><div className="native-board-reference"><b>Raspberry Pi</b><span>Linux/SBC · GPIO 3.3 V · Python dhe kamera.</span></div><div className="native-board-reference"><b>Jetson Nano</b><span>Linux + CUDA · vizion kompjuterik dhe AI edge.</span></div></article>
+   <article className="native-tool-card"><b>Biblioteka e sensorëve</b><div className="native-board-reference"><b>Ultrasonik HC-SR04</b><span>Matje distance; dalje ECHO 5 V.</span></div><div className="native-board-reference"><b>Sensor gazi MQ-2 / MQ-135</b><span>Dalje analoge/digjitale; kërkon kalibrim dhe ngrohje.</span></div><div className="native-board-reference"><b>Sensor zjarri</b><span>IR flame module; testim në kushte të kontrolluara.</span></div><div className="native-board-reference"><b>Sensor linje IR</b><span>Ndjekje vije për robotikë; kalibro pragun sipas sipërfaqes.</span></div><p className="native-lab-note">Këto janë udhëzime lidhjeje, jo lexim real nga bordi. Për alarm gazi/zjarri përdor pajisje të certifikuara; moduli studentor nuk është sistem sigurie.</p></article>
+  </div>}
+  {tab==='informatics'&&<div className="native-tool-grid">
+   <article className="native-tool-card"><b>Konvertues numerikë me shumë baza</b><small>Binar · oktal · decimal · hexadecimal</small><div className="native-tool-fields"><label className="native-lab-field">Baza hyrëse<select value={base} onChange={e=>setBase(e.target.value)}><option value="2">Baza 2</option><option value="8">Baza 8</option><option value="10">Baza 10</option><option value="16">Baza 16</option></select></label>{field('Numri',binary,setBinary,'')}</div>{(()=>{const value=parseInt(binary,Number(base));const valid=binary.trim()!==''&&Number.isFinite(value)&&value>=0&&new RegExp('^[0-'+(Number(base)<=10?Number(base)-1:9)+']+$','i').test(binary.trim())&&(Number(base)<=10||Array.from(binary.trim().toUpperCase()).every(c=>parseInt(c,16)<Number(base)));return <><div className="native-tool-result"><span>Decimal</span><b>{valid?value:'Kontrollo formatin'}</b></div><div className="native-tool-result"><span>Binar</span><b>{valid?value.toString(2):'—'}</b></div><div className="native-tool-result"><span>Oktal</span><b>{valid?value.toString(8):'—'}</b></div><div className="native-tool-result"><span>Hexadecimal</span><b>{valid?value.toString(16).toUpperCase():'—'}</b></div></>})()}</article>
+   <article className="native-tool-card"><b>Komplementi i dyshit (two's complement)</b><small>Shfaqja e numrit në {bitWidth} bit</small>{field('Gjerësia',wordBits,setWordBits,'bit')}{field('Numri binar pozitiv',binary,setBinary,'0/1')}<div className="native-tool-result"><span>Modeli binar</span><b>{bitString||'—'}</b></div><div className="native-tool-result"><span>Intervali i numrave me shenjë</span><b>−{Math.pow(2,bitWidth-1)} deri {Math.pow(2,bitWidth-1)-1}</b></div></article>
+   <article className="native-tool-card"><b>Njësitë e memories</b><div className="native-tool-result"><span>1 byte</span><b>8 bit</b></div><div className="native-tool-result"><span>1 KiB</span><b>1 024 byte</b></div><div className="native-tool-result"><span>1 MiB</span><b>1 024 KiB</b></div><div className="native-tool-result"><span>1 GiB</span><b>1 024 MiB</b></div></article>
+  </div>}
+  {notice&&<p className="notice">{notice}</p>}
  </div>
 }
 function NativeStudentApp(){
