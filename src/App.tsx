@@ -560,7 +560,7 @@ function StudentContributionReview(){
 function EngineeringTools(){
  const [tab,setTab]=useState('electronics')
  const [binary,setBinary]=useState('1010'),[base,setBase]=useState('2'),[wordBits,setWordBits]=useState('8')
- const [gate,setGate]=useState('AND'),[logicVars,setLogicVars]=useState('3')
+ const [gate,setGate]=useState('AND'),[logicVars,setLogicVars]=useState('3'),[dbA,setDbA]=useState('2'),[dbB,setDbB]=useState('1')
  const [supply,setSupply]=useState('5'),[topology,setTopology]=useState('series')
  const [newPart,setNewPart]=useState('resistor'),[newValue,setNewValue]=useState('1000')
  const [parts,setParts]=useState<Array<{id:number;type:string;value:number;enabled:boolean}>>([{id:1,type:'resistor',value:1000,enabled:true},{id:2,type:'led',value:2,enabled:true}])
