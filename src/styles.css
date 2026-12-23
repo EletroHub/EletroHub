@@ -1001,3 +1001,11 @@
 .admin-app-page .notice.error{background:#fff1f2;border-color:#ffd2d8;color:#b4233b}
 .admin-app-page .admin-section-nav{color:var(--admin-ink)}
 @media(max-width:700px){.admin-app-page{margin:0;padding:14px 13px 50px;border-radius:0;box-shadow:none}.admin-app-page .admin-app-topbar{padding:8px 0 17px;margin-bottom:20px}.admin-app-page .admin-app-topbar .brand{font-size:15px}.admin-app-page .admin-app-topbar>span{font-size:8px}.admin-app-page .admin-dashboard{padding:14px}.admin-app-page .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-app-page .admin-dashboard-heading h2{font-size:23px}.admin-app-page .admin-dashboard-actions{display:grid;grid-template-columns:1fr 1fr}.admin-app-page .admin-unread{grid-column:1/-1;justify-content:center}.admin-app-page .admin-menu-bar{top:5px}.admin-app-page .admin-current-section{max-width:46%;text-align:right}.admin-app-page .admin-inbox-head,.admin-app-page .admin-documents-head{align-items:flex-start;flex-direction:column}.admin-app-page .admin-fields{grid-template-columns:1fr}.admin-app-page .admin-wide{grid-column:auto}}
+
+
+/* Publishing workspace tabs */
+.admin-app-page .admin-publishing-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:6px;background:#f5f7fb;border:1px solid #e4e7ec;border-radius:12px}
+.admin-app-page .admin-publishing-tabs button{flex:1 1 220px;min-height:44px;padding:11px 14px;border:1px solid transparent;border-radius:9px;background:transparent;color:#475467;font-size:13px;font-weight:650;text-align:center;cursor:pointer}
+.admin-app-page .admin-publishing-tabs button.active{background:#fff;border-color:#d9e5ff;color:#245fce;box-shadow:0 2px 8px #1018280d}
+.admin-app-page .admin-notification-actions button{background:#fff;border:1px solid #d9e5ff;color:#245fce;border-radius:8px;padding:7px 10px;font-weight:600}
+.admin-app-page .admin-notification-actions button:hover{background:#eef4ff}
