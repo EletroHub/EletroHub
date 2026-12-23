@@ -916,3 +916,122 @@
 .student-recovery-help p{font-size:13px;line-height:1.65;margin:0 0 14px}
 .student-recovery-help button{padding:10px 14px;border:1px solid #617c4d;border-radius:6px;background:#23351f;color:#d7f1b8;cursor:pointer}
 @media(max-width:700px){a[href*="netlify.com"][target="_blank"]{position:fixed!important;right:12px!important;bottom:88px!important;z-index:55!important}}
+
+
+/* Vectorbase photographic redesign — restrained navy and blue palette */
+:root{
+  --bg:#070d18;
+  --panel:#101a2a;
+  --line:#26364b;
+  --muted:#9aa9bc;
+  --accent:#5b91ff;
+  --accent2:#3475e8;
+  color:#f3f6fc;
+  background:#070d18;
+}
+body{background:#070d18;color:#f3f6fc}
+::selection{background:#3978e8;color:#fff}
+.header{background:#07101deF;border-color:#23334a}
+.brand-mark{background:#3978e8;color:#fff;border-radius:8px}
+.brand-light{color:#a9b9cf}
+.header nav a:hover,.header nav a.active{color:#7eabff}
+.hero{
+  min-height:610px;
+  padding-top:70px;
+  padding-bottom:65px;
+  background:linear-gradient(115deg,#050b15 0%,#0a1830 56%,#0b1b33 100%);
+}
+.hero-grid{opacity:.06}
+.hero h1 em,.section-intro h2 em,.branch-overview-head h2 em{color:#76a5ff}
+.eyebrow,.section-kicker{color:#79a7ff}
+.eyebrow-dot,.chip-pulse,.footer-status i,.result-count i{background:#5b91ff;box-shadow:0 0 14px #5b91ff88}
+.search{background:#0d192b;border-color:#304562}
+.search:focus-within{border-color:#6d9eff}
+.primary-action{background:#3978e8;color:white;border-radius:8px}
+.primary-action:hover{background:#528cff}
+.hero-photo{
+  width:100%;
+  max-width:560px;
+  height:430px;
+  position:relative;
+  display:block;
+  overflow:hidden;
+  border:1px solid #314b70;
+  border-radius:18px;
+  background:#0b1728;
+  box-shadow:0 28px 80px #0009;
+  transform:none;
+}
+.hero-photo:after{
+  content:"";
+  position:absolute;
+  inset:35% 0 0;
+  background:linear-gradient(transparent,rgba(4,10,20,.88));
+  pointer-events:none;
+}
+.hero-photo>img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.hero-photo-caption{
+  position:absolute;z-index:2;left:22px;right:22px;bottom:20px;
+  display:flex;flex-direction:column;gap:7px;color:#fff
+}
+.hero-photo-caption span{font:9px var(--mono);letter-spacing:1.5px;color:#b8cfff}
+.hero-photo-caption b{font:600 21px var(--display);letter-spacing:-.4px}
+.hero-bottom{color:#8192aa}
+.ticker{background:#0c1728;border-color:#263a56;color:#dce7f8}
+.ticker i{color:#6e9eff}
+.branch-overview{background:#091322;border-color:#26364b}
+.branch-overview-grid article{
+  min-height:205px;
+  padding:18px;
+  justify-content:flex-end;
+  border:1px solid #304766;
+  border-radius:14px;
+  background-size:cover;
+  background-position:center;
+  overflow:hidden;
+  isolation:isolate;
+}
+.branch-overview-grid article:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(180deg,rgba(4,10,19,.12) 0%,rgba(4,10,19,.35) 35%,rgba(4,10,19,.94) 100%);
+}
+.branch-overview-grid article:nth-child(1){background-image:url("https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80")}
+.branch-overview-grid article:nth-child(2){background-image:url("https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80")}
+.branch-overview-grid article:nth-child(3){background-image:url("https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80")}
+.branch-overview-grid article:nth-child(4){background-image:url("https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=900&q=80")}
+.branch-overview-grid article>svg{display:none}
+.branch-overview-grid article>span{top:14px;right:15px;color:#dce8ff;text-shadow:0 2px 10px #000}
+.branch-overview-grid article h3{position:relative;z-index:1;color:#fff;font-size:16px;text-shadow:0 2px 14px #000}
+.branch-overview-grid article:hover{border-color:#79a7ff;transform:translateY(-4px)}
+.branch-years b{border-color:#304766;background:#0d1b2e}
+.card{background:#101a2a;border-color:#293d59}
+.card:hover{border-color:#6497f4}
+.preview-art{background:linear-gradient(145deg,#172b48,#0b1525);color:#8db5ff}
+.preview-art:before,.preview-art:after{border-color:#6e9eff35}
+.preview-code{background:#3978e8;color:#fff;box-shadow:0 10px 40px #3978e833}
+.card-meta small,.more{color:#80aaff}
+.tags span{background:#15243a;border-color:#2a4263}
+.footer{background:#060d18;border-color:#26364b}
+.footer-label{color:#80aaff}
+.footer-links a:hover{color:#80aaff}
+.student-install-button{
+  border:1px solid #4e83e8;
+  background:#122747;
+  color:#e5efff;
+  border-radius:9px;
+}
+.student-install-button:hover{background:#1a3762;border-color:#83adff}
+.student-install-message{color:#aebdd1}
+@media(max-width:850px){
+  .hero{padding-top:58px;padding-bottom:60px}
+  .hero-photo{height:340px;max-width:100%}
+  .branch-overview-grid article{min-height:175px}
+}
+@media(max-width:560px){
+  .hero-photo{height:260px;border-radius:13px}
+  .branch-overview-grid{grid-template-columns:1fr 1fr}
+  .branch-overview-grid article{min-height:155px;padding:13px}
+  .branch-overview-grid article h3{font-size:13px}
+  .student-install-wrap:not(.compact){display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .student-install-wrap:not(.compact) .student-install-message{grid-column:1/-1;max-width:none}
+}
