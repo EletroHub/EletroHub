@@ -23,6 +23,8 @@ export function AdminAIDocumentManager(){
  const [branchFilter,setBranchFilter]=useState(branches[0])
  const [yearFilter,setYearFilter]=useState(1)
  const [semesterFilter,setSemesterFilter]=useState(1)
+ const [batchSubjectId,setBatchSubjectId]=useState('')
+ const [batchMaterialType,setBatchMaterialType]=useState<MaterialType>('lecture')
  const [progress,setProgress]=useState({done:0,total:0})
 
  async function loadCatalog(){
@@ -30,10 +32,17 @@ export function AdminAIDocumentManager(){
   setBusy(true);setMessage('')
   const {data,error}=await supabase.from('study_subjects').select('id,name,branch,study_year,semester').eq('is_active',true).order('name')
   if(error)setMessage('Nuk u lexua katalogu i lëndëve: '+error.message)
-  else{setSubjects((data||[]) as Subject[]);setCatalogLoaded(true)}
+  else{setSubjects((data||[]) as Subject[]);setCatalogLoaded(true);setBatchSubjectId('')}
   setBusy(false)
  }
  function patch(id:string,values:Partial<Item>){setItems(rows=>rows.map(row=>row.id===id?{...row,...values}:row))}
+ function applyBatchSettings(){
+  if(!batchSubjectId){setMessage('Zgjidh fillimisht lëndën për grupin e dokumenteve.');return}
+  const selected=subjects.find(s=>s.id===batchSubjectId)
+  if(!selected){setMessage('Lënda e zgjedhur nuk u gjet në katalog. Ngarko përsëri katalogun.');return}
+  setItems(rows=>rows.map(row=>row.status==='published'?row:{...row,destination:'material',branch:selected.branch,year:selected.study_year,subjectId:selected.id,materialType:batchMaterialType,status:row.stagingPath?'ready':row.status,error:undefined}))
+  setMessage('Të dhënat e grupit u aplikuan te të gjithë dokumentet që nuk janë publikuar.')
+ }
  async function addFiles(list:FileList|null){
   if(!supabase||!list?.length)return
   const selected=Array.from(list)
@@ -53,8 +62,8 @@ export function AdminAIDocumentManager(){
     if(error)throw new Error(error.message||'Funksioni AI nuk u përgjigj.')
     if(!data?.ok)throw new Error(data?.error||'Gemini nuk mundi ta analizojë skedarin.')
     const meta=data.metadata||{}
-    const matched=subjects.find(s=>s.id===meta.subject_id)
-    newItems.push({id:crypto.randomUUID(),file,stagingPath,title:meta.title||file.name.replace(/\.[^.]+$/,''),description:meta.description||'',subjectId:meta.subject_id||'',branch:matched?.branch||meta.branch||branchFilter,year:matched?.study_year||meta.study_year||yearFilter,materialType:meta.material_type||'lecture',destination:meta.destination==='global'?'global':'material',resourceType:meta.resource_type||'assignment',confidence:Number(meta.confidence)||0,reasoning:meta.reasoning||'',status:'ready'})
+    const matched=subjects.find(s=>s.id===batchSubjectId)||subjects.find(s=>s.id===meta.subject_id&&s.branch===branchFilter&&s.study_year===yearFilter&&s.semester===semesterFilter)
+    newItems.push({id:crypto.randomUUID(),file,stagingPath,title:meta.title||file.name.replace(/\.[^.]+$/,''),description:meta.description||'',subjectId:matched?.id||'',branch:branchFilter,year:yearFilter,materialType:batchMaterialType,destination:'material',resourceType:meta.resource_type||'assignment',confidence:Number(meta.confidence)||0,reasoning:meta.reasoning||'',status:'ready'})
    }catch(error:any){
     newItems.push({id:crypto.randomUUID(),file,stagingPath,title:file.name.replace(/\.[^.]+$/,''),description:'',subjectId:'',branch:branchFilter,year:yearFilter,materialType:'lecture',destination:'material',resourceType:'assignment',confidence:0,reasoning:'',status:'error',error:error?.message||'Gabim gjatë analizës AI.'})
    }
@@ -73,8 +82,10 @@ export function AdminAIDocumentManager(){
   const targetPath=item.destination==='material'
    ? (subjects.find(s=>s.id===item.subjectId)!.id+'/'+item.materialType+'/'+crypto.randomUUID()+'-'+safeName(item.file.name))
    : ('global-resources/'+item.year+'/'+item.resourceType+'/'+crypto.randomUUID()+'-'+safeName(item.file.name))
-  const {error:copyError}=await supabase.storage.from('study-materials').copy(item.stagingPath,targetPath)
-  if(copyError){patch(item.id,{status:'error',error:'Skedari nuk u transferua në dosjen përfundimtare: '+copyError.message});return}
+  // Storage /object/copy po kthen HTTP 400 në këtë projekt. Ngarkojmë File-in origjinal
+  // drejtpërdrejt në rrugën përfundimtare dhe shmangim operacionin copy që po dështon.
+  const {error:uploadError}=await supabase.storage.from('study-materials').upload(targetPath,item.file,{contentType:item.file.type||'application/octet-stream',cacheControl:'3600',upsert:false})
+  if(uploadError){patch(item.id,{status:'error',error:'Skedari nuk u ngarkua në vendndodhjen përfundimtare: '+uploadError.message});return}
   const url=supabase.storage.from('study-materials').getPublicUrl(targetPath).data.publicUrl
   const common={title:item.title.trim(),description:item.description.trim()||null,file_url:url,storage_path:targetPath,original_file_name:item.file.name,academic_year:academicYear||null}
   const result=item.destination==='material'
@@ -101,8 +112,8 @@ export function AdminAIDocumentManager(){
   <div className="admin-ai-safety"><CheckCircle2 size={18}/><span>Dokumentet e reja ruhen fillimisht në dosjen e përkohshme <b>ai-staging</b>. Materialet ekzistuese dhe regjistrimet nuk ndryshohen. Publikimi kërkon miratimin tënd.</span></div>
   <div className="admin-ai-upload">
    <label className="admin-ai-drop"><UploadCloud size={28}/><b>Zgjidh disa dokumente</b><span>PDF, PNG, JPG ose WEBP · maksimumi 20 MB për skedar</span><input type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{void addFiles(e.target.files);e.currentTarget.value=''}}/></label>
-   <div className="admin-ai-settings"><label>Viti akademik<input value={academicYear} onChange={e=>setAcademicYear(e.target.value)} placeholder="2026–2027"/></label><label>Dega<select value={branchFilter} onChange={e=>setBranchFilter(e.target.value)}>{branches.map(b=><option key={b}>{b}</option>)}</select></label><label>Viti<select value={yearFilter} onChange={e=>setYearFilter(Number(e.target.value))}>{[1,2,3,4,5,6].map(y=><option key={y} value={y}>Viti {y}</option>)}</select></label><label>Semestri<select value={semesterFilter} onChange={e=>setSemesterFilter(Number(e.target.value))}><option value={1}>Semestri 1</option><option value={2}>Semestri 2</option></select></label></div>
-   <div className="admin-ai-actions"><button type="button" className="admin-ai-secondary" disabled={busy} onClick={()=>void loadCatalog()}>Ngarko katalogun e lëndëve</button><span>{catalogLoaded?subjects.length+' lëndë aktive':'Lëndët lexohen nga Supabase'}</span></div>
+   <div className="admin-ai-settings"><label>Viti akademik<input value={academicYear} onChange={e=>setAcademicYear(e.target.value)} placeholder="2026–2027"/></label><label>Dega<select value={branchFilter} onChange={e=>{setBranchFilter(e.target.value);setBatchSubjectId('')}}>{branches.map(b=><option key={b}>{b}</option>)}</select></label><label>Viti<select value={yearFilter} onChange={e=>{setYearFilter(Number(e.target.value));setBatchSubjectId('')}}>{[1,2,3,4,5,6].map(y=><option key={y} value={y}>Viti {y}</option>)}</select></label><label>Semestri<select value={semesterFilter} onChange={e=>{setSemesterFilter(Number(e.target.value));setBatchSubjectId('')}}><option value={1}>Semestri 1</option><option value={2}>Semestri 2</option></select></label><label>Lënda për të gjithë grupin<select value={batchSubjectId} onChange={e=>setBatchSubjectId(e.target.value)}><option value="">Zgjidh lëndën</option>{subjects.filter(s=>s.branch===branchFilter&&s.study_year===yearFilter&&s.semester===semesterFilter).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Kategoria për të gjithë grupin<select value={batchMaterialType} onChange={e=>setBatchMaterialType(e.target.value as MaterialType)}>{Object.entries(materialLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
+   <div className="admin-ai-actions"><button type="button" className="admin-ai-secondary" disabled={busy} onClick={()=>void loadCatalog()}>Ngarko katalogun e lëndëve</button><button type="button" className="admin-ai-secondary" disabled={busy||!items.some(x=>x.status!=='published')} onClick={applyBatchSettings}>Apliko te gjithë dokumentet</button><span>{catalogLoaded?subjects.length+' lëndë aktive':'Lëndët lexohen nga Supabase'}</span></div>
   </div>
   {busy&&<div className="admin-ai-progress"><span>Po përpunohen… {progress.done}/{progress.total}</span><div><i style={{width:(progress.total?progress.done/progress.total*100:0)+'%'}}/></div></div>}
   {message&&<p className="admin-ai-message">{message}</p>}
@@ -110,7 +121,7 @@ export function AdminAIDocumentManager(){
   {!items.length?<div className="admin-ai-empty"><WandSparkles size={26}/><b>Radha është bosh</b><span>Ngarko disa dokumente për të nisur analizën me Gemini.</span></div>:<div className="admin-ai-list">{items.map(item=><article className="admin-ai-item" key={item.id}>
    <div className="admin-ai-file"><FileText size={20}/><div><b>{item.file.name}</b><small>{(item.file.size/1024/1024).toFixed(2)} MB · {item.confidence?Math.round(item.confidence*100)+'% besueshmëri AI':'Kontroll manual'}</small></div><button type="button" aria-label="Hiq dokumentin" disabled={item.status==='publishing'} onClick={()=>void removeItem(item)}><Trash2 size={16}/></button></div>
    <div className="admin-ai-fields"><label>Titulli<input value={item.title} onChange={e=>patch(item.id,{title:e.target.value})}/></label><label>Përshkrimi<textarea rows={2} value={item.description} onChange={e=>patch(item.id,{description:e.target.value})}/></label><label>Publiko te<select value={item.destination} onChange={e=>patch(item.id,{destination:e.target.value as Destination})}><option value="material">Material akademik (lëndë)</option><option value="global">Detyrë / kurs / laborator / tezë ndër vite</option></select></label>
-    {item.destination==='material'?<><label>Kategoria<select value={item.materialType} onChange={e=>patch(item.id,{materialType:e.target.value as MaterialType})}>{Object.entries(materialLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>Lënda<select value={item.subjectId} onChange={e=>patch(item.id,{subjectId:e.target.value})}><option value="">Zgjidh lëndën</option>{subjects.filter(s=>s.branch===item.branch&&s.study_year===item.year).map(s=><option key={s.id} value={s.id}>{s.name} · Sem. {s.semester}</option>)}</select></label></>:<><label>Lloji<select value={item.resourceType} onChange={e=>patch(item.id,{resourceType:e.target.value as ResourceType})}>{Object.entries(resourceLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>Dega<select value={item.branch} onChange={e=>patch(item.id,{branch:e.target.value})}>{branches.map(b=><option key={b}>{b}</option>)}</select></label><label>Viti<select value={item.year} onChange={e=>patch(item.id,{year:Number(e.target.value)})}>{[1,2,3,4,5,6].map(y=><option key={y} value={y}>Viti {y}</option>)}</select></label><label>Lënda (opsionale)<select value={item.subjectId} onChange={e=>patch(item.id,{subjectId:e.target.value})}><option value="">Pa lëndë të lidhur</option>{subjects.filter(s=>s.branch===item.branch&&s.study_year===item.year).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label></>}</div>
+    {item.destination==='material'?<><label>Kategoria<select value={item.materialType} onChange={e=>patch(item.id,{materialType:e.target.value as MaterialType})}>{Object.entries(materialLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>Lënda<select value={item.subjectId} onChange={e=>patch(item.id,{subjectId:e.target.value})}><option value="">Zgjidh lëndën</option>{subjects.filter(s=>s.branch===item.branch&&s.study_year===item.year&&s.semester===semesterFilter).map(s=><option key={s.id} value={s.id}>{s.name} · Sem. {s.semester}</option>)}</select></label></>:<><label>Lloji<select value={item.resourceType} onChange={e=>patch(item.id,{resourceType:e.target.value as ResourceType})}>{Object.entries(resourceLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>Dega<select value={item.branch} onChange={e=>patch(item.id,{branch:e.target.value})}>{branches.map(b=><option key={b}>{b}</option>)}</select></label><label>Viti<select value={item.year} onChange={e=>patch(item.id,{year:Number(e.target.value)})}>{[1,2,3,4,5,6].map(y=><option key={y} value={y}>Viti {y}</option>)}</select></label><label>Lënda (opsionale)<select value={item.subjectId} onChange={e=>patch(item.id,{subjectId:e.target.value})}><option value="">Pa lëndë të lidhur</option>{subjects.filter(s=>s.branch===item.branch&&s.study_year===item.year&&s.semester===semesterFilter).map(s=><option key={s.id} value={s.id}>{s.name} · Sem. {s.semester}</option>)}</select></label></>}</div>
    {item.reasoning&&<small className="admin-ai-reason"><Sparkles size={13}/> {item.reasoning}</small>}
    <div className="admin-ai-item-foot"><span className={'admin-ai-status '+item.status}>{item.status==='published'?'U publikua':item.status==='publishing'?'Duke publikuar…':item.status==='error'?'Gabim':'Në pritje të miratimit'}</span>{item.error&&<span className="admin-ai-error"><AlertCircle size={14}/> {item.error}</span>}{item.status!=='published'&&<button type="button" disabled={item.status==='publishing'||busy} onClick={()=>void publish(item)}>Publiko këtë dokument</button>}</div>
   </article>)}</div>}
