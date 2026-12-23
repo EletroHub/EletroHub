@@ -1162,3 +1162,14 @@ body{background:#070d18;color:#f3f6fc}
 .admin-ai-error{display:flex;align-items:center;gap:5px;flex:1;color:#ffaaaa;font-size:11px;overflow-wrap:anywhere}.admin-ai-item-foot>button{margin-left:auto}.admin-ai-note{margin:18px 0 0;color:#8f9eb6;font-size:11px;line-height:1.6}
 @media(max-width:720px){.admin-ai-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-ai-heading{flex-direction:column}.admin-ai-queue-head{align-items:flex-start;flex-direction:column}.admin-ai-fields{grid-template-columns:1fr}.admin-ai-fields label:first-child,.admin-ai-fields label:nth-child(2){grid-column:auto}.admin-ai-item-foot>button{margin-left:0;width:100%}}
 @media(max-width:420px){.admin-ai-settings{grid-template-columns:1fr}.admin-ai-upload{padding:12px}.admin-ai-manager{padding:13px;border-radius:16px}}
+
+
+/* Student Web Push activation */
+.native-push-card{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px 0 22px;padding:16px 18px;border:1px solid rgba(110,170,220,.25);border-radius:16px;background:linear-gradient(120deg,rgba(27,56,91,.82),rgba(34,28,68,.72));}
+.native-push-card>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.native-push-card b{font-size:14px;color:#f4f7ff}
+.native-push-card small{font-size:12px;line-height:1.5;color:#b8c6dc}
+.native-push-card button{flex:0 0 auto;border:0;border-radius:10px;padding:11px 15px;background:#b9d7ff;color:#10233e;font-weight:700;cursor:pointer}
+.native-push-card button:disabled{opacity:.65;cursor:wait}
+.native-push-notice{margin:-10px 0 18px;padding:10px 13px;border-radius:10px;background:rgba(70,110,150,.16);color:#d8e8ff;font-size:13px}
+@media(max-width:560px){.native-push-card{align-items:flex-start;flex-direction:column}.native-push-card button{width:100%}}
