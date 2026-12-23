@@ -1117,3 +1117,14 @@ body{background:#070d18;color:#f3f6fc}
  .native-boolean-law{flex-direction:column;gap:5px}
  .native-boolean-law span{text-align:left}
 }
+
+
+/* Gemini-powered student document assistant */
+.native-assistant-form{flex-wrap:wrap}
+.native-assistant-file{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 13px;border:1px solid rgba(100,220,205,.3);border-radius:10px;background:rgba(69,215,197,.08);color:#9cecdf;font-size:12px;font-weight:750;cursor:pointer;max-width:100%}
+.native-assistant-file span{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.native-assistant-file input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.native-assistant-clear-file{border:1px solid rgba(255,255,255,.16);border-radius:9px;background:transparent;color:#d0d9e6;padding:9px 11px;font-size:11px;cursor:pointer}
+.native-assistant-answer-text{white-space:pre-wrap;line-height:1.7!important;color:#e0e9f4!important}
+.native-assistant-form button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:680px){.native-assistant-file{width:100%}.native-assistant-file span{max-width:calc(100vw - 100px)}}
