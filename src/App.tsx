@@ -414,10 +414,11 @@ function Admin({standalone=false}:{standalone?:boolean}) {
 }
 
 
-type NativePage = 'home'|'materials'|'projects'|'tasks'|'tools'|'community'|'profile'|'contributions'|'resources'
+type NativePage = 'home'|'materials'|'projects'|'tasks'|'tools'|'community'|'profile'|'contributions'|'resources'|'assistant'
 const nativeNavigation = [
  {id:'home' as NativePage,label:'Kreu',icon:HomeIcon,group:'KRYESORE'},
  {id:'materials' as NativePage,label:'Materialet studentore',icon:BookOpen,group:'STUDIMI'},
+ {id:'assistant' as NativePage,label:'Asistenti i dokumenteve',icon:Sparkles,group:'STUDIMI'},
  {id:'contributions' as NativePage,label:'Kontribuo materiale',icon:UploadCloud,group:'STUDIMI'},
  {id:'resources' as NativePage,label:'Detyra, kurse & laboratorë',icon:ClipboardList,group:'STUDIMI'}, 
  {id:'projects' as NativePage,label:'Projektet',icon:FolderOpen,group:'STUDIMI'},
@@ -656,6 +657,69 @@ function EngineeringTools(){
   {notice&&<p className="notice">{notice}</p>}
  </div>
 }
+
+function StudentDocumentAssistant(){
+ const [subjects,setSubjects]=useState<StudySubject[]>([])
+ const [materials,setMaterials]=useState<StudyMaterial[]>([])
+ const [query,setQuery]=useState('')
+ const [loading,setLoading]=useState(true)
+ const [notice,setNotice]=useState('')
+ const [searched,setSearched]=useState(false)
+ const [profile,setProfile]=useState<{branch:string;study_year:number}|null>(null)
+ useEffect(()=>{
+  let live=true
+  const load=async()=>{
+   if(!studentSupabase){setNotice('Biblioteka nuk është konfiguruar.');setLoading(false);return}
+   try{
+    const {data:{user}}=await studentSupabase.auth.getUser()
+    if(!user)throw new Error('Hyr në llogarinë studentore për të kërkuar dokumente.')
+    const [p,s,m]=await Promise.all([
+     studentSupabase.from('student_profiles').select('branch,study_year').eq('user_id',user.id).maybeSingle(),
+     studentSupabase.from('study_subjects').select('id,name,semester,sort_order,branch,study_year').eq('is_active',true).limit(500),
+     studentSupabase.from('study_materials').select('id,subject_id,title,material_type,description,file_url,academic_year,original_file_name').eq('is_published',true).not('file_url','is',null).order('sort_order').limit(1000)
+    ])
+    if(s.error)throw s.error
+    if(m.error)throw m.error
+    if(live){setProfile(p.data||null);setSubjects((s.data||[]) as StudySubject[]);setMaterials((m.data||[]) as StudyMaterial[])}
+   }catch(e:any){if(live)setNotice(e?.message||'Nuk u ngarkua arkivi i dokumenteve.')}
+   finally{if(live)setLoading(false)}
+  }
+  void load()
+  return()=>{live=false}
+ },[])
+ const normalize=(v:string)=>v.toLocaleLowerCase('sq-AL').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}\s]/gu,' ')
+ const results=useMemo(()=>{
+  const q=normalize(query)
+  if(!q.trim())return []
+  const terms=q.split(/\s+/).filter(w=>w.length>1&&!['dua','me','per','nga','dhe','nje','te','mi','gjej','kerko','material','dokument'].includes(w))
+  const wantsExam=/tez|provim|exam/.test(q),wantsLecture=/leksion/.test(q),wantsSeminar=/seminar/.test(q)
+  return materials.map(m=>{
+   const subject=subjects.find(x=>x.id===m.subject_id)
+   const hay=normalize([m.title,m.description||'',m.original_file_name||'',m.academic_year||'',subject?.name||'',subject?.branch||'',subject?.study_year?'viti '+subject.study_year:'',subject?.semester?'semestri '+subject.semester:''].join(' '))
+   let score=0
+   for(const term of terms){if(hay.includes(term))score+=2;if(normalize(m.title).includes(term))score+=5;if(normalize(subject?.name||'').includes(term))score+=4}
+   if(wantsExam)score+=m.material_type==='exam'?10:-5
+   if(wantsLecture)score+=m.material_type==='lecture'?8:-4
+   if(wantsSeminar)score+=m.material_type==='seminar'?8:-4
+   if(profile&&subject?.branch===profile.branch)score+=1
+   return {material:m,subject,score}
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,30)
+ },[query,materials,subjects,profile])
+ const search=(e:FormEvent)=>{e.preventDefault();setSearched(true)}
+ const label=(t:string)=>t==='exam'?'Tezë provimi':t==='lecture'?'Leksion':'Seminar'
+ return <section className="native-document-assistant">
+  <div className="native-section-title"><span className="native-kicker">VECTORBASE STUDY ASSISTANT</span><h2>Asistenti i dokumenteve</h2><p>Shkruaj çfarë materiali po kërkon. Kërkimi kontrollon titujt, lëndët, përshkrimet, vitet dhe emrat e skedarëve në arkivin e publikuar.</p></div>
+  <div className="native-assistant-chat"><div className="native-assistant-message"><span className="native-assistant-avatar"><Sparkles size={18}/></span><div><b>Asistenti Vectorbase</b><p>Për shembull: “Dua teza të Algjebrës”, “Leksione të Fizikës viti 1” ose “Seminare të sinjaleve”.</p></div></div>
+   <form className="native-assistant-form" onSubmit={search}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Çfarë dokumenti po kërkon?" aria-label="Kërko dokumente"/><button type="submit" disabled={!query.trim()||loading}><Search size={17}/> Kërko</button></form>
+   {notice&&<p className="notice">{notice}</p>}
+   {loading?<p className="native-empty">Po ngarkohet arkivi i dokumenteve…</p>:searched?<><div className="native-assistant-message assistant-answer"><span className="native-assistant-avatar"><Sparkles size={18}/></span><div><b>{'U gjetën '+results.length+' dokumente të mundshme'}</b><p>{results.length?'Kontrollo lëndën, vitin dhe llojin para se ta hapësh dokumentin.':'Provo një emër tjetër lënde ose hiq disa fjalë nga kërkimi.'}</p></div></div>
+    <div className="native-assistant-results">{results.map(({material,subject})=><article className="native-assistant-result" key={material.id}><div className="native-assistant-result-top"><span>{label(material.material_type)}</span><small>{subject?.branch||'Degë e papërcaktuar'} · Viti {subject?.study_year||'—'} · Sem. {subject?.semester||'—'}</small></div><b>{material.title}</b><p>{subject?.name||'Lëndë e panjohur'}{material.academic_year?' · '+material.academic_year:''}</p>{material.description&&<small>{material.description}</small>}<div className="native-assistant-actions"><a href={material.file_url||'#'} target="_blank" rel="noreferrer" onClick={()=>void trackStudentActivity(studentSupabase,'material_open',{entityId:material.id,entityTitle:material.title,metadata:{material_type:material.material_type,subject_title:subject?.name||'',source:'document_assistant'}})}>Hap dokumentin <ArrowUpRight size={14}/></a><a href={(material.file_url||'#')+(material.file_url?.includes('?')?'&':'?')+'download='+encodeURIComponent(material.original_file_name||material.title)} download onClick={()=>void trackStudentActivity(studentSupabase,'material_download',{entityId:material.id,entityTitle:material.title,metadata:{material_type:material.material_type,subject_title:subject?.name||'',source:'document_assistant'}})}>Shkarko <Download size={14}/></a></div></article>)}</div>
+   </>:<div className="native-empty">Shkruaj kërkesën tënde për të nisur kërkimin.</div>}
+  </div>
+  <p className="native-lab-note">Shënim: ky version bën kërkim inteligjent në metadata dhe emrat e dokumenteve. Nuk lexon ende përmbajtjen e PDF-ve/fotove me OCR dhe nuk përdor ende model gjenerues AI. Për bisedë AI reale dhe skanim të brendshëm duhen lidhur shërbimi AI dhe OCR në server, me çelësa të sigurt.</p>
+ </section>
+}
+
 function NativeStudentApp(){
  const [page,setPage]=useState<NativePage>('home'),[drawer,setDrawer]=useState(false),[query,setQuery]=useState('')
  const pageStack=useRef<NativePage[]>([])
@@ -700,6 +764,7 @@ function NativeStudentApp(){
    {page==='projects'&&<>{selectedProject?<section className="native-page-section native-project-detail"><button type="button" className="native-secondary-action" onClick={()=>setSelectedProject(null)}>← Kthehu te projektet</button>{selectedProject.preview_image_url&&<img className="native-project-detail-cover" src={selectedProject.preview_image_url} alt={selectedProject.title}/>}<span className="native-kicker">PROJECT DETAILS / VECTORBASE</span><h2>{selectedProject.title}</h2>{selectedProject.description&&<p>{selectedProject.description}</p>}<div className="tags">{(selectedProject.technologies||[]).map(t=><span key={t}>{t}</span>)}</div>{(selectedProject.demo_url||selectedProject.docs_url)&&<a className="native-primary-action" href={selectedProject.demo_url||selectedProject.docs_url||undefined} target="_blank" rel="noreferrer"><Download size={17}/> Hap / shkarko skedarin e projektit</a>}{selectedProject.source_url&&<a className="native-secondary-action" href={selectedProject.source_url} target="_blank" rel="noreferrer"><Github size={17}/> Shiko burimin</a>}</section>:<><section className="native-page-section"><div className="native-section-title"><span className="native-kicker">STUDENT PROJECT ARCHIVE</span><h2>Projektet e komunitetit</h2><p>Shiko projektet e publikuara nga platforma.</p></div><label className="native-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Kërko projekt…"/></label>{projectLoading?<p className="native-empty">Po ngarkohen projektet…</p>:filteredProjects.length?<div className="native-project-grid">{filteredProjects.map((p,i)=><Card key={p.id} p={p} index={i} onOpen={()=>{setSelectedProject(p);void trackStudentActivity(studentSupabase,'project_open',{entityId:p.id,entityTitle:p.title})}}/>)}</div>:<p className="native-empty">Nuk ka projekte të publikuara që përputhen me kërkimin.</p>}</section><StudentContributions initialKind="project" filterType="project"/></>}</>}
    {page==='tasks'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">DETYRA PËR KOMUNITETIN</span><h2>Ndaj një detyrë</h2><p>Publiko ushtrime ose detyra që mund t’u shërbejnë studentëve të tjerë. Postimet shfaqen për studentët me llogari aktive.</p></div><form className="native-task-form" onSubmit={addTask}><label>Titulli i detyrës<input required maxLength={160} value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="p.sh. Ushtrime për provimin e Fizikës 1"/></label><div className="native-task-form-row"><label>Lënda<input maxLength={100} value={taskSubject} onChange={e=>setTaskSubject(e.target.value)} placeholder="p.sh. Fizikë 1"/></label><label>Afati<input type="date" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/></label></div><button className="native-primary-action" type="submit" disabled={taskBusy||!profile}>{taskBusy?'Duke publikuar…':<><PlusCircle size={18}/> Publiko për studentët</>}</button>{!profile&&<small>Hyr me llogarinë studentore për të publikuar detyrë.</small>}</form>{taskNotice&&<p className="native-task-notice">{taskNotice}</p>}<div className="native-contribution-list"><h3>Detyrat e publikuara</h3>{taskLoading?<p className="native-empty">Po ngarkohen detyrat…</p>:tasks.length?tasks.map(task=><article className="native-contribution-row" key={task.id}><span className="native-contribution-icon"><BookOpen/></span><div><b>{task.title}</b><small>{task.subject||'Pa lëndë'} · {task.student_name||'Student'} · {task.branch||'Inxhinieri'}{task.due_date?' · Afati: '+new Date(task.due_date+'T12:00:00').toLocaleDateString('sq-AL'):''}</small></div>{task.user_id===taskOwnerId&&<button onClick={()=>void deleteTask(task.id)} aria-label="Fshi detyrën"><Trash2 size={16}/></button>}</article>):<p className="native-empty">Nuk ka ende detyra të publikuara.</p>}</div></section>}
    {page==='tools'&&<EngineeringTools/>}
+   {page==='assistant'&&<StudentDocumentAssistant/>}
    {page==='community'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">VECTORBASE COMMUNITY</span><h2>Grupi dhe komunikimi</h2><p>Vetëm biseda me administratorin dhe grupi i studentëve.</p></div><StudentFeatures mode="community"/></section>}
    {page==='profile'&&<section className="native-page-section"><div className="native-section-title"><span className="native-kicker">LLOGARIA</span><h2>Profili dhe cilësimet</h2><p>Menaxho hyrjen dhe preferencat e llogarisë.</p></div><StudentFeatures mode="account"/></section>}
 
