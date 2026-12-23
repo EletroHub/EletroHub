@@ -11,7 +11,7 @@ import { getApprovedProjects } from './lib/projects'
 import type { Project } from './types'
 import { StudentFeatures, AdminInbox, AdminDashboard, StudentDirectory, ProjectManagement, AdminGroup, StudentAnalytics } from './StudentFeatures'
 import { GlobalStudyResources, AdminGlobalResources } from './GlobalStudyResources'
-import { AdminAIDocumentManager } from './AdminAIDocumentManager'
+import { AdminAIDocumentManager } from './AdminAIDocumentManager' // Gemini AI bulk classification includes global study resources
 
 const categories = ['Të gjitha', 'Portofol', 'E-commerce', 'Dashboard', 'Landing page', 'Blog', 'SaaS']
 
