@@ -38,8 +38,8 @@ function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
     }
     const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)
     window.alert(isIOS
-      ?'Për ta instaluar në iPhone: hape këtë faqe në Safari → shtyp Share (katrori me shigjetë lart) → Add to Home Screen / Shto në ekranin kryesor → Add. Pastaj hape nga ikona Vectorbase. Ky është aplikacion web (PWA), jo IPA nga App Store.'
-      :'Në Chrome: hap menunë me tre pika dhe zgjidh Install app / Instalo aplikacionin ose Add to Home screen.')
+      ?'INSTALIMI NË IPHONE (iOS)\\n\\n1. Hape Vectorbase në Safari.\\n2. Shtyp Share (ikona katror me shigjetë lart).\\n3. Zgjidh Add to Home Screen / Shto në ekranin kryesor.\\n4. Shtyp Add / Shto dhe hape nga ikona Vectorbase.\\n\\nKy instalim është aplikacion web (PWA). Për një IPA/App Store duhet publikim dhe nënshkrim Apple.'
+      :'Në Android: në Chrome shtyp menunë me tre pika dhe zgjidh Install app / Instalo aplikacionin. Për APK përdor butonin Shkarko APK për Android.')
   }
   return <div className={compact?'student-install-wrap compact':'student-install-wrap'}>
     <a className="student-install-button" href={apkUrl} onClick={e=>{e.preventDefault();downloadAndroid()}}>
@@ -48,9 +48,9 @@ function StudentAppInstallButton({compact=false}:{compact?:boolean}) {
     </a>
     <button type="button" className="student-install-button student-install-ios" onClick={installWeb}>
       <Download size={16}/>
-      {compact?'iPhone / iOS':'Instalo në iPhone / Android'}
+      {compact?'iOS':'Instalo në iPhone (iOS)'}
     </button>
-    {!compact&&<small className="student-install-message" role="note">Android: mund të shkarkosh APK-në ose ta instalosh si aplikacion web. iPhone: hape në Safari dhe zgjidh Share → Add to Home Screen. Nuk kërkohet App Store për instalimin web.</small>}
+    {!compact&&<small className="student-install-message" role="note">Android: shkarko APK-në ose instaloje si PWA. iPhone (iOS): hape faqen në Safari → Share → Add to Home Screen. Për IPA/App Store kërkohet publikim dhe nënshkrim Apple.</small>}
   </div>
 }
 
