@@ -1179,3 +1179,9 @@ body{background:#070d18;color:#f3f6fc}
 /* Compact project preview: keep the file action ahead of decorative artwork. */
 .native-project-detail-thumbnail{display:block;width:min(100%,180px);height:112px;object-fit:contain;object-position:left center;margin:18px 0 12px;padding:6px;border:1px solid var(--n-line);border-radius:12px;background:var(--n-panel,#111827)}
 .native-project-detail .native-primary-action{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:12px 0;padding:14px 16px;border:0;border-radius:12px;cursor:pointer;text-decoration:none}
+
+/* Original academic photo previews: preserve readability and aspect ratio */
+.material-image-thumb{display:block;flex:none;width:132px;min-width:132px;height:166px;padding:4px;overflow:hidden;border:1px solid #3b5360;border-radius:8px;background:#0b1118;box-shadow:0 8px 22px #0003}
+.material-image-thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#0b1118}
+.material-image-thumb:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:650px){.material-image-thumb{width:108px;min-width:108px;height:140px}}
